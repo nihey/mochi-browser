@@ -1488,8 +1488,22 @@ pub async fn clear_agent_activity() -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn show_profile_window(profile_id: String) -> Result<(), String> {
+pub async fn show_profile_window(
+  profile_id: String,
+  hide_label: Option<String>,
+  hide: Option<bool>,
+) -> Result<(), String> {
   profile_exists(&profile_id)?;
+  let hide = hide.unwrap_or(false);
+  if let Some(result) = crate::wayfern_manager::WayfernManager::instance()
+    .show_private_window(&profile_id, hide_label.as_deref().unwrap_or("Hide"), hide)
+    .await
+  {
+    return result;
+  }
+  if hide {
+    return Err(crate::backend_error("PROFILE_NOT_RUNNING"));
+  }
   // Before the window comes up: the task can end meanwhile.
   crate::agent_tasks::person_looks_at(&profile_id);
   crate::mcp_server::McpServer::instance()

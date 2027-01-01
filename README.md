@@ -25,13 +25,21 @@ This is partial fingerprint protection. Workers, browser and OS versions, fonts,
 
 ## Keep working while automation runs
 
-**Settings → System → Run automation in the background** is on by default. New local browser launches from the API, MCP and agent tasks use headless mode. Opening a tab, switching tabs or opening a pop-up in one of those browsers creates no desktop window. The setting also applies when a client asks for a visible launch. Turn it off before starting a job that needs a visible window. Explicit headless jobs remain headless.
+**Settings → System → Run automation in the background** is on by default. It keeps new API, MCP and agent launches off your desktop, including pop-ups. **Run** and ordinary bulk launches still open regular windows.
 
-- **Run** opens a normal window. This includes ordinary bulk launches.
-- **Right-click a stopped profile → Run in background** to start it without a window for a tool that connects to an existing browser. Use **Stop** and then **Run** when you need to interact with the browser directly.
-- A background browser starts a fresh session with its saved profile data. It skips automatic tab restoration and saved start pages. The desktop's reopen-at-start option skips background processes.
+### Show a running browser when you need it
 
-A running window cannot be moved into headless mode. With the setting on, the local API endpoints `run` and `open-url` return `409 PROFILE_RUNNING` for a visible session. MCP launch requests and new agent tasks also leave that window alone. Stop the profile first or use a separate automation profile. Tools that connect directly to an existing visible browser or launch Chrome independently still control their own windows.
+On Linux with an X11 desktop and `/usr/bin/Xephyr` (Debian package `xserver-xephyr`), each background profile gets a private display.
+
+1. Right-click a stopped profile and choose **Run in background**, or let an automation tool launch it.
+2. Choose **Show window** to see the full browser. The colored label above the tabs uses the profile name, including any number you put there, and the profile's window color.
+3. Click **Hide** or close the outer Mochi window to return to work. The browser, its tabs and its automation remain running. Closing the last tab inside Chrome can end the session. Use **Stop** in Mochi to end it deliberately.
+
+Showing a browser does not pause its automation. The private display uses a fixed size so showing and hiding it keeps the page layout stable. It has its own clipboard. A browser started in a regular window cannot move to a private display mid-session.
+
+On other platforms, or if the private display cannot start, background runs use Chromium's built-in headless mode. Explicit API and MCP `headless: true` launches always use that mode. Those sessions have no **Show window** action. Stop the profile and run it again to change modes. The API response's `headless` field indicates a background run, including one with a private display.
+
+A background browser starts with the saved profile data and skips automatic tab restoration and start pages. Mochi skips these sessions when reopening profiles at startup. With background automation enabled, `run` and `open-url` return `409 PROFILE_RUNNING` on ordinary visible profiles. MCP launch requests and new agent tasks also leave those windows alone. Tools that attach directly to regular Chrome or launch it independently still control their own windows.
 
 ## Install
 

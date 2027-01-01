@@ -63,7 +63,8 @@ export function hasLocalWindow(profile: BrowserProfile, meta: ProfileListMeta) {
   return (
     runtime.isRunning &&
     !runtime.isRunningRemotely &&
-    !meta.backgroundProfiles.has(profile.id) &&
+    (!meta.backgroundProfiles.has(profile.id) ||
+      meta.revealableProfiles.has(profile.id)) &&
     !runtime.isLaunching &&
     !runtime.isStopping
   );

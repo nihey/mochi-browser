@@ -3923,7 +3923,7 @@ async fn run_profile(
     Some(remote_debugging_port),
     request.headless.unwrap_or(false),
   );
-  let headless = options.headless;
+  let headless = options.mode.in_background();
   let updated_profile = crate::browser_runner::launch_browser_profile_impl(
     state.app_handle.clone(),
     profile.clone(),

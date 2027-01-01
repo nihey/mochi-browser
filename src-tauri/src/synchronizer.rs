@@ -1009,7 +1009,7 @@ impl SynchronizerManager {
               crate::browser_runner::kill_browser_profile(app_handle.clone(), leader.clone()).await;
             // A regular launch may have won the race for a follower.
             let hidden = if background {
-              crate::browser_runner::list_background_profiles()
+              crate::browser_runner::list_background_profiles(None)
                 .await
                 .unwrap_or_default()
             } else {

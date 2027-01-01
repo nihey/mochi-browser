@@ -2180,11 +2180,16 @@ mod tests {
         .background_automation
     );
     let make = |headless| crate::browser_runner::LaunchOptions::automation(None, headless);
-    assert!(make(false).headless);
-    assert!(!crate::browser_runner::LaunchOptions::default().headless);
+    assert!(make(false).mode.in_background());
+    assert!(!crate::browser_runner::LaunchOptions::default()
+      .mode
+      .in_background());
     manager.edit(|s| s.background_automation = false).unwrap();
-    assert!(!make(false).headless);
-    assert!(make(true).headless);
+    assert!(!make(false).mode.in_background());
+    assert_eq!(
+      make(true).mode,
+      crate::wayfern_manager::display::LaunchMode::Headless
+    );
   }
 
   #[test]

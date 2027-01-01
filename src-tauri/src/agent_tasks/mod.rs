@@ -1165,13 +1165,13 @@ async fn attach(
       .get()
       .cloned()
       .ok_or_else(|| crate::backend_error("AGENT_BROWSER_UNREACHABLE"))?;
-    crate::browser_runner::launch_browser_profile_impl(
-      app,
-      profile.clone(),
-      None,
-      crate::browser_runner::LaunchOptions::automation(None, headless),
-    )
-    .await?;
+    let mut options = crate::browser_runner::LaunchOptions::automation(None, headless);
+    // A task marked background when queued must stay off the desktop even
+    // if the person changes the setting while it waits for its turn.
+    if headless && crate::settings_manager::background_automation() {
+      options.mode = crate::wayfern_manager::display::LaunchMode::Background;
+    }
+    crate::browser_runner::launch_browser_profile_impl(app, profile.clone(), None, options).await?;
   }
   let fresh = load_profile(&profile_id)?;
   // The launch may have replaced a broken install with another build.

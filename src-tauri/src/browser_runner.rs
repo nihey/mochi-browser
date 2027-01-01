@@ -5,7 +5,7 @@ use crate::events;
 use crate::log_redaction::ShortId;
 use crate::profile::{BrowserProfile, ProfileManager};
 use crate::proxy_manager::PROXY_MANAGER;
-use crate::wayfern_manager::{LaunchKind, WayfernManager};
+use crate::wayfern_manager::{display::LaunchMode, LaunchKind, WayfernManager};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -438,7 +438,7 @@ impl BrowserRunner {
     profile: &BrowserProfile,
     url: Option<String>,
     remote_debugging_port: Option<u16>,
-    headless: bool,
+    mode: LaunchMode,
     kind: crate::wayfern_manager::LaunchKind,
     gate: &crate::launch_gate::FingerprintGate,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error + Send + Sync>> {
@@ -901,7 +901,7 @@ impl BrowserRunner {
           profile.ephemeral,
           &extension_paths,
           remote_debugging_port,
-          headless,
+          mode,
           kind,
           exit_ip.as_deref(),
         )
@@ -934,7 +934,7 @@ impl BrowserRunner {
             profile.ephemeral,
             &extension_paths,
             remote_debugging_port,
-            headless,
+            mode,
             kind,
             exit_ip.as_deref(),
           )
@@ -1050,8 +1050,8 @@ impl BrowserRunner {
       if let Some(port) = wayfern_result.cdp_port {
         launched.push_str(&format!(" cdp_port={port}"));
       }
-      if headless {
-        launched.push_str(" headless=true");
+      if mode.in_background() {
+        launched.push_str(" background=true");
       }
       if kind == crate::wayfern_manager::LaunchKind::Automation {
         launched.push_str(" kind=automation");
@@ -1166,7 +1166,7 @@ impl BrowserRunner {
     profile: &BrowserProfile,
     url: Option<String>,
     remote_debugging_port: Option<u16>,
-    headless: bool,
+    mode: LaunchMode,
     gate: &crate::launch_gate::FingerprintGate,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error + Send + Sync>> {
     // Wayfern starts (and PID-reconciles) its own local proxy
@@ -1178,8 +1178,8 @@ impl BrowserRunner {
         profile,
         url,
         remote_debugging_port,
-        headless,
-        crate::wayfern_manager::LaunchKind::Automation,
+        mode,
+        LaunchKind::Automation,
         gate,
       )
       .await
@@ -1254,8 +1254,13 @@ impl BrowserRunner {
           &final_profile,
           url,
           None,
-          shows_no_window()
-            || (kind == LaunchKind::Automation && crate::settings_manager::background_automation()),
+          if shows_no_window() {
+            LaunchMode::Headless
+          } else if kind == LaunchKind::Automation {
+            LaunchMode::automation(false)
+          } else {
+            LaunchMode::Desktop
+          },
           kind,
           gate,
         )
@@ -1778,8 +1783,14 @@ impl BrowserRunner {
 
 /// Only disclose the background state of profiles visible in this workspace.
 #[tauri::command]
-pub async fn list_background_profiles() -> Result<Vec<String>, String> {
-  let pids = WayfernManager::instance().background_pids().await;
+pub async fn list_background_profiles(
+  revealable_only: Option<bool>,
+) -> Result<Vec<String>, String> {
+  let pids = if revealable_only.unwrap_or(false) {
+    WayfernManager::instance().revealable_pids().await
+  } else {
+    WayfernManager::instance().background_pids().await
+  };
   if pids.is_empty() {
     return Ok(Vec::new());
   }
@@ -1815,7 +1826,11 @@ pub async fn launch_browser_profile(
   let options = LaunchOptions {
     // A user-requested background run is still subject to all interactive
     // consent checks. Never attach it to an already visible browser.
-    headless: background,
+    mode: if background {
+      LaunchMode::Background
+    } else {
+      LaunchMode::Desktop
+    },
     force_new: background,
     gate: match consent_token {
       Some(token) => crate::launch_gate::FingerprintGate::Consented(token),
@@ -1842,7 +1857,7 @@ fn shows_no_window() -> bool {
 #[derive(Debug, Clone, Default)]
 pub struct LaunchOptions {
   pub remote_debugging_port: Option<u16>,
-  pub headless: bool,
+  pub mode: LaunchMode,
   pub force_new: bool,
   pub gate: crate::launch_gate::FingerprintGate,
 }
@@ -1854,7 +1869,7 @@ impl LaunchOptions {
   pub fn automation(remote_debugging_port: Option<u16>, headless: bool) -> Self {
     Self {
       remote_debugging_port,
-      headless: headless || crate::settings_manager::background_automation(),
+      mode: LaunchMode::automation(headless),
       force_new: true,
       gate: crate::launch_gate::FingerprintGate::Advisory,
     }
@@ -2005,7 +2020,7 @@ async fn launch_browser_profile_tracked(
 ) -> Result<BrowserProfile, String> {
   let LaunchOptions {
     remote_debugging_port,
-    headless,
+    mode,
     force_new,
     gate,
   } = options;
@@ -2097,7 +2112,7 @@ async fn launch_browser_profile_tracked(
         &profile_for_launch,
         url,
         remote_debugging_port,
-        headless,
+        mode,
         &gate,
       )
       .await

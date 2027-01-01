@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import i18next from "i18next";
 
 /**
  * The human side of an agent connected over the remote MCP bridge. Mirrors
@@ -183,7 +184,10 @@ export function clearAgentActivity(): Promise<void> {
 }
 
 export function showProfileWindow(profileId: string): Promise<void> {
-  return invoke<void>("show_profile_window", { profileId });
+  return invoke<void>("show_profile_window", {
+    profileId,
+    hideLabel: i18next.t("agentIntro.hide", { defaultValue: "Hide" }),
+  });
 }
 
 /** The `clientInfo.name` Donut's own website sends. */

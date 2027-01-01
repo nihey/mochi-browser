@@ -52,6 +52,7 @@ export interface ProfileListMeta {
   startRename: (profile: BrowserProfile) => void;
   launchRow: (profile: BrowserProfile, background?: boolean) => void;
   backgroundProfiles: ReadonlySet<string>;
+  revealableProfiles: ReadonlySet<string>;
   /** Stops a launch in progress before its browser opens. */
   cancelRow: (profile: BrowserProfile) => void;
   stopRow: (profile: BrowserProfile) => void;

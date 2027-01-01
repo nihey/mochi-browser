@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import test from "node:test";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { withApp } from "../lib/app.mjs";
@@ -6,7 +8,7 @@ import { CdpClient, processCommandLine } from "../lib/cdp.mjs";
 import { teamCloud } from "../lib/cloud.mjs";
 import { stubCommand } from "../lib/stubs.mjs";
 
-async function createLocal(app, engine, count) {
+async function createLocal(app, engine, count, name = "Local") {
   await stubCommand(app, "is_geoip_database_available", true);
   await stubCommand(app, "get_profile_creation_allowance", {
     remaining: 0,
@@ -26,7 +28,7 @@ async function createLocal(app, engine, count) {
       description: "Wayfern creation is unavailable",
     },
   );
-  await app.fillSelector("#profile-name", "Local");
+  await app.fillSelector("#profile-name", name);
   await app.clickSelector("#profile-engine");
   await app.clickSelector(`[data-engine="${engine}"]`);
   await app.waitFor(
@@ -199,13 +201,54 @@ test("Mochi preserves protected readings across restarts and separates profiles"
   );
 });
 
+const privateDesktop =
+  process.platform === "linux" &&
+  existsSync("/usr/bin/Xephyr") &&
+  process.env.DONUT_E2E_HEADED !== "1";
+
+function desktopState(profile) {
+  // The harness starts this test on its own Xvfb display. The parent is
+  // realized before Chrome starts, and must be unmapped until Show.
+  const result = spawnSync(
+    "xwininfo",
+    ["-name", `${profile.name} — Mochi Browser`],
+    { encoding: "utf8", timeout: 1500 },
+  );
+  if (result.error) throw result.error;
+  return result.stdout.match(/Map State: (\w+)/)?.[1] ?? "gone";
+}
+
+async function checkBackground(app, profile) {
+  const args = processCommandLine(profile.process_id);
+  const ids = await app.invoke("list_background_profiles", {
+    revealableOnly: true,
+  });
+  if (privateDesktop) {
+    assert.equal(
+      ids.includes(profile.id),
+      true,
+      "background browser has a private display",
+    );
+    assert.doesNotMatch(args, /--headless/);
+    assert.match(args, /--ozone-platform=x11/);
+    assert.equal(desktopState(profile), "IsUnMapped");
+  } else if (!ids.includes(profile.id)) {
+    assert.match(args, /--headless=new/);
+  }
+}
+
 test("automation stays off the desktop and a regular Run still opens a window", async () => {
   const cloud = await teamCloud({ roles: { ann: "owner" } });
   try {
     await withApp(
       "background",
       async (app) => {
-        const [profile] = await createLocal(app, "system-chromium", 1);
+        const [profile] = await createLocal(
+          app,
+          "system-chromium",
+          1,
+          "1. Mochi Studio - Editorial",
+        );
         const current = async () =>
           (await app.invoke("list_browser_profiles")).find(
             (p) => p.id === profile.id,
@@ -237,12 +280,34 @@ test("automation stays off the desktop and a regular Run still opens a window", 
           await app.clickSelector('[data-slot="profile-run-background"]');
           await waitRunning(true);
           assert.equal(await isHidden(), true);
-          assert.match(
-            processCommandLine((await current()).process_id),
-            /--headless=new/,
-          );
+          await checkBackground(app, await current());
+          if (privateDesktop) {
+            const first = (await current()).process_id;
+            await app.execute(
+              `document.querySelector(arguments[0]).dispatchEvent(
+                new MouseEvent("contextmenu", {bubbles:true, cancelable:true, button:2,clientX:250,clientY:180})
+              );`,
+              [run],
+            );
+            await app.clickSelector('[data-slot="profile-row-show-window"]');
+            await app.waitFor(() => desktopState(profile) === "IsViewable", {
+              description: "private window shown",
+            });
+            await app.invoke("show_profile_window", {
+              profileId: profile.id,
+              hide: true,
+            });
+            await app.waitFor(() => desktopState(profile) === "IsUnMapped", {
+              description: "private window hidden",
+            });
+            assert.equal((await current()).process_id, first);
+          }
           await stop();
           await waitRunning(false);
+          if (privateDesktop)
+            await app.waitFor(() => desktopState(profile) === "gone", {
+              description: "private desktop released",
+            });
 
           await app.invoke("cloud_exchange_device_code", { code: "ann" });
           await app.waitForText(en.paidWelcome.later);
@@ -259,7 +324,7 @@ test("automation stays off the desktop and a regular Run still opens a window", 
             },
           });
           const port = await app.invoke("start_api_server", { port: 0 });
-          const requestRun = (route = "run") =>
+          const requestRun = (route = "run", headless = false) =>
             fetch(
               `http://127.0.0.1:${port}/v1/profiles/${profile.id}/${route}`,
               {
@@ -269,7 +334,7 @@ test("automation stays off the desktop and a regular Run still opens a window", 
                   "content-type": "application/json",
                 },
                 body: JSON.stringify({
-                  headless: false,
+                  headless,
                   url: `${process.env.DONUT_E2E_FIXTURE_URL}/local-storage`,
                 }),
               },
@@ -281,10 +346,7 @@ test("automation stays off the desktop and a regular Run still opens a window", 
           assert.equal(info.attached, false);
           await waitRunning(true);
           assert.equal(await isHidden(), true);
-          assert.match(
-            processCommandLine((await current()).process_id),
-            /--headless=new/,
-          );
+          await checkBackground(app, await current());
           const cdp = await CdpClient.connect(info.remote_debugging_port);
           try {
             await cdp.waitFor('location.pathname === "/local-storage"');
@@ -295,6 +357,28 @@ test("automation stays off the desktop and a regular Run still opens a window", 
             await cdp.command("Target.activateTarget", { targetId });
             await cdp.command("Target.closeTarget", { targetId });
             await cdp.command("Page.bringToFront", {});
+            if (privateDesktop) {
+              assert.equal(desktopState(profile), "IsUnMapped");
+              await cdp.evaluate('window.sessionMarker = "uninterrupted"');
+              const pid = (await current()).process_id;
+              for (const hide of [false, true, false, true]) {
+                await app.invoke("show_profile_window", {
+                  profileId: profile.id,
+                  hide,
+                });
+                await app.waitFor(
+                  () =>
+                    desktopState(profile) ===
+                    (hide ? "IsUnMapped" : "IsViewable"),
+                  { description: "window toggled" },
+                );
+                assert.equal((await current()).process_id, pid);
+                assert.equal(
+                  await cdp.evaluate("window.sessionMarker"),
+                  "uninterrupted",
+                );
+              }
+            }
           } finally {
             cdp.close();
           }
@@ -306,9 +390,21 @@ test("automation stays off the desktop and a regular Run still opens a window", 
           assert.equal((await requestRun("open-url")).status, 200);
           await waitRunning(true);
           assert.equal(await isHidden(), true);
+          await checkBackground(app, await current());
+          await stop();
+          await waitRunning(false);
+          const pure = await requestRun("run", true);
+          assert.equal(pure.status, 200);
+          await waitRunning(true);
           assert.match(
             processCommandLine((await current()).process_id),
             /--headless=new/,
+          );
+          assert.deepEqual(
+            await app.invoke("list_background_profiles", {
+              revealableOnly: true,
+            }),
+            [],
           );
           await stop();
           await waitRunning(false);

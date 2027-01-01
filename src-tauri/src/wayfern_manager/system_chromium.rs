@@ -1,6 +1,6 @@
 //! Chromium and Brave for explicitly created local profiles. The executable
 //! belongs to this machine, never to imported or synced profile metadata.
-use super::{launch_pages, LaunchKind, WayfernLaunchResult, WayfernManager};
+use super::{launch_pages, Display, LaunchKind, WayfernLaunchResult, WayfernManager};
 use crate::browser::LocalEngine;
 use crate::browser_output::BrowserOutput;
 use crate::profile::BrowserProfile;
@@ -62,7 +62,7 @@ fn command(
   port: u16,
   proxy: &str,
   extensions: &[String],
-  headless: bool,
+  display: &Display,
 ) -> Command {
   let mut cmd = Command::new(binary);
   cmd
@@ -79,9 +79,7 @@ fn command(
     .stdin(Stdio::null())
     .stdout(Stdio::null())
     .stderr(Stdio::piped());
-  if headless {
-    cmd.arg("--headless=new");
-  }
+  display.configure(&mut cmd);
   if !extensions.is_empty() {
     cmd.arg(format!("--load-extension={}", extensions.join(",")));
   }
@@ -102,7 +100,7 @@ impl WayfernManager {
     proxy_url: Option<&str>,
     extension_paths: &[String],
     remote_debugging_port: Option<u16>,
-    headless: bool,
+    display: Display,
     kind: LaunchKind,
   ) -> Result<WayfernLaunchResult, Box<dyn std::error::Error + Send + Sync>> {
     let port = match remote_debugging_port {
@@ -123,7 +121,7 @@ impl WayfernManager {
         .map_err(|_| crate::backend_error("PROFILE_PROTECTION_FAILED"))?;
       extensions.insert(0, folder);
     }
-    let mut child = command(&binary, profile_path, port, proxy, &extensions, headless)
+    let mut child = command(&binary, profile_path, port, proxy, &extensions, &display)
       .spawn()
       .map_err(|e| crate::backend_error_with_detail(failed, e.to_string()))?;
     let pid = child.id();
@@ -161,7 +159,7 @@ impl WayfernManager {
       .await;
     Ok(
       self
-        .register_browser(profile_path, pid, port, url, None, headless)
+        .register_browser(profile_path, pid, port, url, None, display)
         .await,
     )
   }
@@ -179,7 +177,7 @@ mod tests {
       9006,
       "socks5://127.0.0.1:8086",
       &[],
-      false,
+      &Display::default(),
     );
     let args: Vec<_> = cmd
       .as_std()

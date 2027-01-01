@@ -1,4 +1,6 @@
+pub(crate) mod display;
 pub(crate) mod system_chromium;
+use display::{Display, LaunchMode};
 
 use crate::browser_output::{BrowserOutput, EXIT_OUTPUT_WAIT};
 use crate::browser_runner::BrowserRunner;
@@ -1658,7 +1660,7 @@ const UNANSWERED_CLOSE_WAIT: Duration = Duration::from_secs(5);
 
 struct WayfernInstance {
   // The display mode belongs to this process only, never to profile metadata.
-  headless: bool,
+  display: Display,
   process_id: Option<u32>,
   profile_path: Option<String>,
   url: Option<String>,
@@ -3337,10 +3339,11 @@ impl WayfernManager {
     ephemeral: bool,
     extension_paths: &[String],
     remote_debugging_port: Option<u16>,
-    headless: bool,
+    mode: LaunchMode,
     kind: LaunchKind,
     exit_ip: Option<&str>,
   ) -> Result<WayfernLaunchResult, Box<dyn std::error::Error + Send + Sync>> {
+    let display = Display::prepare(mode, profile).await;
     if let Some(engine) = profile.local_engine() {
       return self
         .launch_system_chromium(
@@ -3351,7 +3354,7 @@ impl WayfernManager {
           proxy_url,
           extension_paths,
           remote_debugging_port,
-          headless,
+          display,
           kind,
         )
         .await;
@@ -3392,12 +3395,11 @@ impl WayfernManager {
       format!("--user-data-dir={profile_path}"),
     ];
 
-    if headless {
-      args.push("--headless=new".to_string());
-    } else if let Some((w, h)) = config
+    if let Some((w, h)) = config
       .fingerprint
       .as_deref()
       .and_then(Self::window_size_from_fingerprint)
+      .filter(|_| !display.background)
     {
       let work_area = host_work_area(app_handle);
       let (fit_w, fit_h) = fit_window_to_work_area((w, h), work_area.map(|area| area.size));
@@ -3573,7 +3575,7 @@ impl WayfernManager {
     let restore_session = match session_restore_verdict(
       config,
       kind,
-      headless,
+      display.background,
       ephemeral,
       profile.clear_on_close,
       identity_at_launch,
@@ -3639,6 +3641,7 @@ impl WayfernManager {
     if let Some(ref token) = wayfern_token {
       command.env("WAYFERN_TOKEN", token);
     }
+    display.configure(&mut command);
 
     let mut child = command
       .spawn()
@@ -3948,14 +3951,7 @@ impl WayfernManager {
       .await;
     Ok(
       self
-        .register_browser(
-          profile_path,
-          process_id,
-          port,
-          url,
-          stored_profile,
-          headless,
-        )
+        .register_browser(profile_path, process_id, port, url, stored_profile, display)
         .await,
     )
   }
@@ -4032,11 +4028,11 @@ impl WayfernManager {
     port: u16,
     url: Option<&str>,
     stored_profile: Option<BrowserProfile>,
-    headless: bool,
+    display: Display,
   ) -> WayfernLaunchResult {
     let id = uuid::Uuid::new_v4().to_string();
     let instance = WayfernInstance {
-      headless,
+      display,
       process_id,
       profile_path: Some(profile_path.to_string()),
       url: url.map(|s| s.to_string()),
@@ -4204,6 +4200,33 @@ impl WayfernManager {
     Ok(())
   }
 
+  pub(crate) async fn show_private_window(
+    &self,
+    id: &str,
+    label: &str,
+    hide: bool,
+  ) -> Option<Result<(), String>> {
+    self
+      .inner
+      .lock()
+      .await
+      .instances
+      .values()
+      .find_map(|instance| instance.display.show(id, label, hide))
+  }
+
+  pub(crate) async fn revealable_pids(&self) -> std::collections::HashSet<u32> {
+    self
+      .inner
+      .lock()
+      .await
+      .instances
+      .values()
+      .filter(|instance| instance.display.can_show())
+      .filter_map(|instance| instance.process_id)
+      .collect()
+  }
+
   pub(crate) async fn background_pids(&self) -> std::collections::HashSet<u32> {
     self
       .inner
@@ -4211,7 +4234,7 @@ impl WayfernManager {
       .await
       .instances
       .values()
-      .filter(|instance| instance.headless)
+      .filter(|instance| instance.display.background)
       .filter_map(|instance| instance.process_id)
       .collect()
   }
@@ -4335,7 +4358,7 @@ impl WayfernManager {
         instance_id.clone(),
         WayfernInstance {
           // Treat an adopted process of unknown visibility as a real window.
-          headless: false,
+          display: Display::default(),
           process_id: Some(pid),
           profile_path: Some(found_profile_path.clone()),
           url: None,
@@ -4453,7 +4476,7 @@ impl WayfernManager {
         profile.ephemeral,
         &[],
         None,
-        false,
+        LaunchMode::Desktop,
         LaunchKind::Interactive,
         None,
       )
@@ -6742,7 +6765,7 @@ mod tests {
     manager.inner.lock().await.instances.insert(
       "launch".to_string(),
       WayfernInstance {
-        headless: false,
+        display: Display::default(),
         process_id: Some(1),
         profile_path: Some(ram_dir.to_string_lossy().into_owned()),
         url: None,

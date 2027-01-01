@@ -199,22 +199,36 @@ export function useProfileList(props: ProfilesListProps) {
   );
   useTrafficPolling(trafficStore, runningProfileIds, isClient);
 
-  // Visibility belongs to this run, so a later manual launch gets its
-  // Show window action back without changing the saved profile.
-  const [backgroundProfiles, setBackgroundProfiles] = React.useState<
-    ReadonlySet<string>
-  >(new Set());
+  // A private display stays a background session even while its host is
+  // visible. Only a truly headless process lacks a window to show.
+  const [{ backgroundProfiles, revealableProfiles }, setScreens] =
+    React.useState(() => ({
+      backgroundProfiles: new Set<string>(),
+      revealableProfiles: new Set<string>(),
+    }));
   React.useEffect(() => {
     if (!isClient || runningProfileIds.length === 0) {
-      setBackgroundProfiles((previous) =>
-        previous.size ? new Set() : previous,
+      setScreens((previous) =>
+        previous.backgroundProfiles.size
+          ? {
+              backgroundProfiles: new Set<string>(),
+              revealableProfiles: new Set<string>(),
+            }
+          : previous,
       );
       return;
     }
     let current = true;
-    void invoke<string[]>("list_background_profiles")
-      .then((ids) => {
-        if (current) setBackgroundProfiles(new Set(ids));
+    void Promise.all([
+      invoke<string[]>("list_background_profiles"),
+      invoke<string[]>("list_background_profiles", { revealableOnly: true }),
+    ])
+      .then(([background, revealable]) => {
+        if (current)
+          setScreens({
+            backgroundProfiles: new Set(background),
+            revealableProfiles: new Set(revealable),
+          });
       })
       .catch((err) => console.warn("Could not check background profiles", err));
     return () => {
@@ -353,6 +367,7 @@ export function useProfileList(props: ProfilesListProps) {
       pinned,
       openDetails,
       backgroundProfiles,
+      revealableProfiles,
       launchRow: (profile: BrowserProfile, background?: boolean) => {
         void launchRow(profile, background);
       },
@@ -451,6 +466,7 @@ export function useProfileList(props: ProfilesListProps) {
       pinned,
       openDetails,
       backgroundProfiles,
+      revealableProfiles,
       launchRow,
       cancelRow,
       stopRow,
