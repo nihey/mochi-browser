@@ -33,6 +33,7 @@ export interface AppSettings extends SoundFields {
   app_icon_badges?: boolean;
   launch_at_login?: boolean;
   reopen_running_profiles?: boolean;
+  background_automation?: boolean;
 }
 
 /** Edits close together (a slider drag, color picks) go out as one save. */

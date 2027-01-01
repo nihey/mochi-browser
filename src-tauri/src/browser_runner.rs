@@ -5,7 +5,7 @@ use crate::events;
 use crate::log_redaction::ShortId;
 use crate::profile::{BrowserProfile, ProfileManager};
 use crate::proxy_manager::PROXY_MANAGER;
-use crate::wayfern_manager::WayfernManager;
+use crate::wayfern_manager::{LaunchKind, WayfernManager};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -1190,7 +1190,7 @@ impl BrowserRunner {
     app_handle: tauri::AppHandle,
     profile: &BrowserProfile,
     url: Option<String>,
-    internal_proxy_settings: Option<&ProxySettings>,
+    kind: LaunchKind,
     gate: &crate::launch_gate::FingerprintGate,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error + Send + Sync>> {
     // Get the most up-to-date profile data
@@ -1220,14 +1220,12 @@ impl BrowserRunner {
       .unwrap_or_else(|| updated_profile.clone());
 
     if is_running {
+      if kind == LaunchKind::Automation && !automation_can_attach(&final_profile).await {
+        return Err(crate::backend_error("PROFILE_RUNNING").into());
+      }
       if let Some(url_ref) = url.as_ref() {
         match self
-          .open_url_in_existing_browser(
-            app_handle.clone(),
-            &final_profile,
-            url_ref,
-            internal_proxy_settings,
-          )
+          .open_url_in_existing_browser(app_handle.clone(), &final_profile, url_ref, None)
           .await
         {
           Ok(()) => {
@@ -1256,8 +1254,9 @@ impl BrowserRunner {
           &final_profile,
           url,
           None,
-          shows_no_window(),
-          crate::wayfern_manager::LaunchKind::Interactive,
+          shows_no_window()
+            || (kind == LaunchKind::Automation && crate::settings_manager::background_automation()),
+          kind,
           gate,
         )
         .await
@@ -1692,6 +1691,7 @@ impl BrowserRunner {
     app_handle: tauri::AppHandle,
     profile_id: String,
     url: String,
+    kind: LaunchKind,
     gate: crate::launch_gate::FingerprintGate,
   ) -> Result<(), String> {
     // Get the profile by name
@@ -1756,7 +1756,7 @@ impl BrowserRunner {
 
     // Use launch_or_open_url which handles both launching new instances and opening in existing ones
     if let Err(e) = self
-      .launch_or_open_url(app_handle, &profile, Some(url.clone()), None, &gate)
+      .launch_or_open_url(app_handle, &profile, Some(url), kind, &gate)
       .await
     {
       log_launch_failure(&profile, &e.to_string(), started);
@@ -1776,14 +1776,47 @@ impl BrowserRunner {
   }
 }
 
+/// Only disclose the background state of profiles visible in this workspace.
+#[tauri::command]
+pub async fn list_background_profiles() -> Result<Vec<String>, String> {
+  let pids = WayfernManager::instance().background_pids().await;
+  if pids.is_empty() {
+    return Ok(Vec::new());
+  }
+  Ok(
+    crate::profile::manager::list_browser_profiles()
+      .await?
+      .into_iter()
+      .filter(|profile| profile.process_id.is_some_and(|pid| pids.contains(&pid)))
+      .map(|profile| profile.id.to_string())
+      .collect(),
+  )
+}
+
+/// Reusing a regular window would let the first navigation or tab activation
+/// interrupt the person. Never restart that window behind their back.
+pub(crate) async fn automation_can_attach(profile: &BrowserProfile) -> bool {
+  if !crate::settings_manager::background_automation() {
+    return true;
+  }
+  let pids = WayfernManager::instance().background_pids().await;
+  profile.process_id.is_some_and(|pid| pids.contains(&pid))
+}
+
 #[tauri::command]
 pub async fn launch_browser_profile(
   app_handle: tauri::AppHandle,
   profile: BrowserProfile,
   url: Option<String>,
   consent_token: Option<String>,
+  background: Option<bool>,
 ) -> Result<BrowserProfile, String> {
+  let background = background.unwrap_or(false);
   let options = LaunchOptions {
+    // A user-requested background run is still subject to all interactive
+    // consent checks. Never attach it to an already visible browser.
+    headless: background,
+    force_new: background,
     gate: match consent_token {
       Some(token) => crate::launch_gate::FingerprintGate::Consented(token),
       None => crate::launch_gate::FingerprintGate::Enforce,
@@ -1821,7 +1854,7 @@ impl LaunchOptions {
   pub fn automation(remote_debugging_port: Option<u16>, headless: bool) -> Self {
     Self {
       remote_debugging_port,
-      headless,
+      headless: headless || crate::settings_manager::background_automation(),
       force_new: true,
       gate: crate::launch_gate::FingerprintGate::Advisory,
     }
@@ -2070,7 +2103,13 @@ async fn launch_browser_profile_tracked(
       .await
   } else {
     browser_runner
-      .launch_or_open_url(app_handle.clone(), &profile_for_launch, url, None, &gate)
+      .launch_or_open_url(
+        app_handle.clone(),
+        &profile_for_launch,
+        url,
+        LaunchKind::Interactive,
+        &gate,
+      )
       .await
   };
   let updated_profile = match launch_result {
@@ -2227,7 +2266,7 @@ pub async fn open_url_with_profile(
     None => crate::launch_gate::FingerprintGate::Enforce,
   };
   browser_runner
-    .open_url_with_profile(app_handle, profile_id, url, gate)
+    .open_url_with_profile(app_handle, profile_id, url, LaunchKind::Interactive, gate)
     .await
 }
 

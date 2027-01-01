@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import * as React from "react";
 import { useTranslation } from "react-i18next";
@@ -198,6 +199,29 @@ export function useProfileList(props: ProfilesListProps) {
   );
   useTrafficPolling(trafficStore, runningProfileIds, isClient);
 
+  // Visibility belongs to this run, so a later manual launch gets its
+  // Show window action back without changing the saved profile.
+  const [backgroundProfiles, setBackgroundProfiles] = React.useState<
+    ReadonlySet<string>
+  >(new Set());
+  React.useEffect(() => {
+    if (!isClient || runningProfileIds.length === 0) {
+      setBackgroundProfiles((previous) =>
+        previous.size ? new Set() : previous,
+      );
+      return;
+    }
+    let current = true;
+    void invoke<string[]>("list_background_profiles")
+      .then((ids) => {
+        if (current) setBackgroundProfiles(new Set(ids));
+      })
+      .catch((err) => console.warn("Could not check background profiles", err));
+    return () => {
+      current = false;
+    };
+  }, [isClient, runningProfileIds]);
+
   // A search keeps the selection; only profiles that no longer exist leave.
   React.useLayoutEffect(() => {
     const existing = new Set(allProfiles.map((profile) => profile.id));
@@ -328,8 +352,9 @@ export function useProfileList(props: ProfilesListProps) {
       proxyHealth,
       pinned,
       openDetails,
-      launchRow: (profile: BrowserProfile) => {
-        void launchRow(profile);
+      backgroundProfiles,
+      launchRow: (profile: BrowserProfile, background?: boolean) => {
+        void launchRow(profile, background);
       },
       cancelRow: (profile: BrowserProfile) => {
         void cancelRow(profile);
@@ -425,6 +450,7 @@ export function useProfileList(props: ProfilesListProps) {
       proxyHealth,
       pinned,
       openDetails,
+      backgroundProfiles,
       launchRow,
       cancelRow,
       stopRow,

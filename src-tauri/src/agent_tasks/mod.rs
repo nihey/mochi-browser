@@ -1136,6 +1136,13 @@ async fn attach(
     profile
   };
   let profile = &on_agent_version(profile)?;
+  if profile
+    .process_id
+    .is_some_and(crate::proxy_storage::is_process_running)
+    && !crate::browser_runner::automation_can_attach(profile).await
+  {
+    return Err(crate::backend_error("PROFILE_RUNNING"));
+  }
   if let Some(link) = store()
     .links
     .get(&profile_id)
@@ -1657,7 +1664,8 @@ pub(crate) fn too_many_profiles(max: usize) -> String {
   json!({ "code": "AGENT_TOO_MANY_PROFILES", "params": { "max": max.to_string() } }).to_string()
 }
 
-fn start_batch(spec: BatchSpec) -> Result<BatchView, String> {
+fn start_batch(mut spec: BatchSpec) -> Result<BatchView, String> {
+  spec.order.headless |= crate::settings_manager::background_automation();
   let profile_ids = checked_profiles(spec.profile_ids)?;
   // A person sees which profiles are busy. Another agent does not, and may
   // send the same task twice, so it gets all of its profiles or none.

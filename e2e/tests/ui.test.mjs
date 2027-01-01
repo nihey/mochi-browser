@@ -4178,6 +4178,7 @@ test("system and bulk launch settings stay as saved", async () => {
     const before = await app.invoke("get_app_settings");
     assert.equal(before.launch_at_login, false);
     assert.equal(before.reopen_running_profiles, false);
+    assert.equal(before.background_automation, true);
     assert.equal(before.system_notifications, true);
     assert.equal(before.app_icon_badges, true);
     assert.equal(before.bulk_launch_delay_ms, 800);
@@ -4186,6 +4187,7 @@ test("system and bulk launch settings stay as saved", async () => {
     await app.waitForText(en.settings.system.launchAtLoginDescription);
     await app.clickSelector("#settings-launch-at-login");
     await app.clickSelector("#settings-reopen-running");
+    await app.clickSelector("#settings-background-automation");
     await app.clickSelector("#settings-system-notifications");
     await app.clickSelector("#settings-app-icon-badges");
     // Each slider steps through its stops: 800 ms -> 1 s, 3 -> 4 at once.
@@ -4203,6 +4205,7 @@ test("system and bulk launch settings stay as saved", async () => {
     const saved = await app.invoke("get_app_settings");
     assert.equal(saved.launch_at_login, true);
     assert.equal(saved.reopen_running_profiles, true);
+    assert.equal(saved.background_automation, false);
     assert.equal(saved.system_notifications, false);
     assert.equal(saved.app_icon_badges, false);
     assert.equal(saved.bulk_launch_delay_ms, 1000);

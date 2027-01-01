@@ -1657,6 +1657,8 @@ const CLOSE_WAIT: Duration = Duration::from_secs(12);
 const UNANSWERED_CLOSE_WAIT: Duration = Duration::from_secs(5);
 
 struct WayfernInstance {
+  // The display mode belongs to this process only, never to profile metadata.
+  headless: bool,
   process_id: Option<u32>,
   profile_path: Option<String>,
   url: Option<String>,
@@ -3946,7 +3948,14 @@ impl WayfernManager {
       .await;
     Ok(
       self
-        .register_browser(profile_path, process_id, port, url, stored_profile)
+        .register_browser(
+          profile_path,
+          process_id,
+          port,
+          url,
+          stored_profile,
+          headless,
+        )
         .await,
     )
   }
@@ -4023,9 +4032,11 @@ impl WayfernManager {
     port: u16,
     url: Option<&str>,
     stored_profile: Option<BrowserProfile>,
+    headless: bool,
   ) -> WayfernLaunchResult {
     let id = uuid::Uuid::new_v4().to_string();
     let instance = WayfernInstance {
+      headless,
       process_id,
       profile_path: Some(profile_path.to_string()),
       url: url.map(|s| s.to_string()),
@@ -4193,6 +4204,18 @@ impl WayfernManager {
     Ok(())
   }
 
+  pub(crate) async fn background_pids(&self) -> std::collections::HashSet<u32> {
+    self
+      .inner
+      .lock()
+      .await
+      .instances
+      .values()
+      .filter(|instance| instance.headless)
+      .filter_map(|instance| instance.process_id)
+      .collect()
+  }
+
   /// The DevTools port of the browser running `profile`. An ephemeral or
   /// password-protected profile runs from its RAM directory, not from its
   /// path under the profiles dir, so the lookup goes by the path it ran with.
@@ -4311,6 +4334,8 @@ impl WayfernManager {
       inner.instances.insert(
         instance_id.clone(),
         WayfernInstance {
+          // Treat an adopted process of unknown visibility as a real window.
+          headless: false,
           process_id: Some(pid),
           profile_path: Some(found_profile_path.clone()),
           url: None,
@@ -6717,6 +6742,7 @@ mod tests {
     manager.inner.lock().await.instances.insert(
       "launch".to_string(),
       WayfernInstance {
+        headless: false,
         process_id: Some(1),
         profile_path: Some(ram_dir.to_string_lossy().into_owned()),
         url: None,

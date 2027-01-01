@@ -3636,6 +3636,7 @@ pub fn run_with_builder(
       profile::unreadable::list_unreadable_profiles,
       profile::unreadable::open_profiles_directory,
       launch_browser_profile,
+      browser_runner::list_background_profiles,
       browser_runner::cancel_profile_launch,
       fetch_browser_versions_with_count,
       fetch_browser_versions_cached_first,
@@ -4111,7 +4112,7 @@ pub fn run_with_builder(
         tauri::async_runtime::block_on(agent_tasks::shutdown());
         // After the tasks: their questions close with them.
         tauri::async_runtime::block_on(telegram::shutdown());
-        autostart::remember_running_profiles();
+        tauri::async_runtime::block_on(autostart::remember_running_profiles());
         crate::profile::activity::close_all();
         remote_session::stop_session_events();
         // Same reasoning for the remote-control bridge, plus one of its own:

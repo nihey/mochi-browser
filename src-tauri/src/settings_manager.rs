@@ -454,6 +454,10 @@ pub struct AppSettings {
   /// Open again, at startup, the profiles that were running when Donut quit.
   #[serde(default)]
   pub reopen_running_profiles: bool,
+  /// New local automation sessions run without desktop windows. Manual Run
+  /// is always visible, even when this is on.
+  #[serde(default = "default_background_automation")]
+  pub background_automation: bool,
   /// The app's own interface size in percent, one of `INTERFACE_ZOOM_STEPS`.
   /// Written only by `set_interface_zoom`.
   #[serde(default = "default_interface_zoom")]
@@ -640,6 +644,17 @@ pub fn set_profiles_tile_size(size: u16) -> Result<(), String> {
     .map_err(|e| crate::backend_error_with_detail("INTERNAL_ERROR", e))
 }
 
+fn default_background_automation() -> bool {
+  true
+}
+
+pub(crate) fn background_automation() -> bool {
+  SettingsManager::instance()
+    .load_settings()
+    .map(|settings| settings.background_automation)
+    .unwrap_or_else(|_| default_background_automation())
+}
+
 fn default_system_notifications() -> bool {
   true
 }
@@ -746,6 +761,7 @@ impl Default for AppSettings {
       app_icon_badges: true,
       launch_at_login: false,
       reopen_running_profiles: false,
+      background_automation: default_background_automation(),
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
       profiles_view: None,
       profiles_tile_size: DEFAULT_PROFILES_TILE_SIZE,
@@ -2151,6 +2167,27 @@ mod tests {
   }
 
   #[test]
+  fn background_automation_defaults_on_and_can_be_disabled() {
+    let (_manager, _dir, _guard) = create_test_settings_manager();
+    let manager = SettingsManager::instance();
+    let settings = AppSettings::default();
+    assert!(settings.background_automation);
+    let mut old = serde_json::to_value(&settings).unwrap();
+    old.as_object_mut().unwrap().remove("background_automation");
+    assert!(
+      serde_json::from_value::<AppSettings>(old)
+        .unwrap()
+        .background_automation
+    );
+    let make = |headless| crate::browser_runner::LaunchOptions::automation(None, headless);
+    assert!(make(false).headless);
+    assert!(!crate::browser_runner::LaunchOptions::default().headless);
+    manager.edit(|s| s.background_automation = false).unwrap();
+    assert!(!make(false).headless);
+    assert!(make(true).headless);
+  }
+
+  #[test]
   fn test_default_app_settings() {
     let default_settings = AppSettings::default();
 
@@ -2401,6 +2438,7 @@ mod tests {
       app_icon_badges: true,
       launch_at_login: false,
       reopen_running_profiles: false,
+      background_automation: default_background_automation(),
       interface_zoom: DEFAULT_INTERFACE_ZOOM,
       profiles_view: None,
       profiles_tile_size: DEFAULT_PROFILES_TILE_SIZE,

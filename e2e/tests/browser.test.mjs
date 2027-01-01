@@ -2520,6 +2520,7 @@ test("MCP answers native dialogs and types into a background tab", async (t) => 
     const saved = await app.invoke("save_app_settings", {
       settings: {
         ...settings,
+        background_automation: headless,
         api_enabled: true,
         api_port: 0,
         api_token: null,
@@ -2534,6 +2535,7 @@ test("MCP answers native dialogs and types into a background tab", async (t) => 
       body: { url: `${fixtureUrl}/mcp-dialogs`, headless },
     });
     assert.equal(launched.response.status, 200, JSON.stringify(launched.value));
+    assert.equal(launched.value.headless, headless);
     const debugPort = launched.value.remote_debugging_port;
     browserPid = (await app.invoke("list_browser_profiles")).find(
       (item) => item.id === profile.id,

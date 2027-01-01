@@ -42,6 +42,11 @@ function menuActions(
       !runtime.isRuntimeLocked && !isCrossOsProfile(profile) && mayEdit,
     canTrash: !runtime.isRuntimeLocked && !runtime.isRunningRemotely,
     onToggleRun: () => toggleRowRun(profile, meta),
+    onRunBackground:
+      !runtime.isRunning && runtime.canToggle
+        ? () => meta.launchRow(profile, true)
+        : undefined,
+    inBackground: runtime.isRunning && meta.backgroundProfiles.has(profile.id),
     onShowWindow: hasLocalWindow(profile, meta)
       ? () => showRowWindow(profile, meta)
       : undefined,

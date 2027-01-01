@@ -720,7 +720,10 @@ export default function Home() {
   const [cloneProfile, setCloneProfile] = useState<BrowserProfile | null>(null);
   const [passwordDialogProfile, setPasswordDialogProfile] =
     useState<BrowserProfile | null>(null);
-  const pendingLaunchAfterUnlockRef = useRef<BrowserProfile | null>(null);
+  const pendingLaunchAfterUnlockRef = useRef<{
+    profile: BrowserProfile;
+    background?: boolean;
+  } | null>(null);
   const [windowResizeWarningOpen, setWindowResizeWarningOpen] = useState(false);
   const windowResizeWarningResolver = useRef<
     ((proceed: boolean) => void) | null
@@ -2000,7 +2003,7 @@ export default function Home() {
     async (
       profile: BrowserProfile,
       // `quiet`: a bulk run reports failures in one summary instead.
-      opts?: { bulkRunId?: number; quiet?: boolean },
+      opts?: { bulkRunId?: number; quiet?: boolean; background?: boolean },
     ): Promise<LaunchResult> => {
       console.log("Starting launch for profile:", profile.name);
       cancelledLaunchesRef.current.delete(profile.id);
@@ -2016,7 +2019,10 @@ export default function Home() {
             profileId: profile.id,
           });
           if (isLocked) {
-            pendingLaunchAfterUnlockRef.current = profile;
+            pendingLaunchAfterUnlockRef.current = {
+              profile,
+              background: opts?.background,
+            };
             setPasswordDialogProfile(profile);
             return { status: "cancelled" };
           }
@@ -2152,7 +2158,7 @@ export default function Home() {
           try {
             const result = await invoke<BrowserProfile>(
               "launch_browser_profile",
-              { profile, consentToken },
+              { profile, consentToken, background: opts?.background },
             );
             console.log("Successfully launched profile:", result.name);
             playUiSound("launch", { causedAt, batch: opts?.bulkRunId });
@@ -4122,10 +4128,12 @@ export default function Home() {
           }}
           profile={passwordDialogProfile}
           onUnlocked={(p) => {
-            if (pendingLaunchAfterUnlockRef.current?.id === p.id) {
+            if (pendingLaunchAfterUnlockRef.current?.profile.id === p.id) {
               const target = pendingLaunchAfterUnlockRef.current;
               pendingLaunchAfterUnlockRef.current = null;
-              void launchProfile(target);
+              void launchProfile(target.profile, {
+                background: target.background,
+              });
             }
           }}
         />

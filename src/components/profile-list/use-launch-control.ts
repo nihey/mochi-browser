@@ -67,11 +67,11 @@ export function useLaunchControl({
 
   const launchedAtRef = React.useRef(new Map<string, number>());
   const launchRow = React.useCallback(
-    async (profile: BrowserProfile) => {
+    async (profile: BrowserProfile, background = false) => {
       launchedAtRef.current.set(profile.id, performance.now());
       setLaunchingProfiles((prev) => new Set(prev).add(profile.id));
       try {
-        await onLaunchProfile(profile);
+        await onLaunchProfile(profile, background ? { background } : undefined);
       } catch {
         // The page reports a failed launch; the row only drops its ring.
       } finally {

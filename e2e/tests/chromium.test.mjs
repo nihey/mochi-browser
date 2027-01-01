@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { withApp } from "../lib/app.mjs";
 import { CdpClient, processCommandLine } from "../lib/cdp.mjs";
+import { teamCloud } from "../lib/cloud.mjs";
 import { stubCommand } from "../lib/stubs.mjs";
 
 async function createLocal(app, engine, count) {
@@ -113,11 +115,12 @@ test("six system Chromium profiles can run together and stop independently", asy
   );
 });
 
-async function readInBrowser(app, id, expression) {
+async function readInBrowser(app, id, expression, background = false) {
   const profiles = await app.invoke("list_browser_profiles");
   const profile = profiles.find((p) => p.id === id);
   const launched = await app.invoke("launch_browser_profile", {
     profile,
+    background,
     url: `${process.env.DONUT_E2E_FIXTURE_URL}/local-storage`,
   });
   let cdp;
@@ -190,7 +193,154 @@ test("Mochi preserves protected readings across restarts and separates profiles"
       for (const key of Object.keys(first))
         assert.notDeepEqual(first[key], second[key], key);
       assert.deepEqual(await readInBrowser(app, a.id, readings), first);
+      assert.deepEqual(await readInBrowser(app, a.id, readings, true), first);
     },
     { seedDownloadedBrowser: true },
   );
+});
+
+test("automation stays off the desktop and a regular Run still opens a window", async () => {
+  const cloud = await teamCloud({ roles: { ann: "owner" } });
+  try {
+    await withApp(
+      "background",
+      async (app) => {
+        const [profile] = await createLocal(app, "system-chromium", 1);
+        const current = async () =>
+          (await app.invoke("list_browser_profiles")).find(
+            (p) => p.id === profile.id,
+          );
+        const run = `[data-launch-control="${profile.id}"]`;
+        const waitRunning = (expected) =>
+          app.waitFor(
+            () =>
+              app.execute(
+                "const el = document.querySelector(arguments[0]); return !!el && (el.dataset.running === 'true') === arguments[1];",
+                [run, expected],
+              ),
+            { description: `profile running = ${expected}` },
+          );
+        const stop = async () => {
+          const live = await current();
+          if (live?.process_id)
+            await app.invoke("kill_browser_profile", { profile: live });
+        };
+        const isHidden = async () =>
+          (await app.invoke("list_background_profiles")).includes(profile.id);
+        try {
+          await app.execute(
+            `document.querySelector(arguments[0]).dispatchEvent(
+            new MouseEvent("contextmenu", {bubbles:true, cancelable:true, button:2,clientX:250,clientY:180})
+          );`,
+            [run],
+          );
+          await app.clickSelector('[data-slot="profile-run-background"]');
+          await waitRunning(true);
+          assert.equal(await isHidden(), true);
+          assert.match(
+            processCommandLine((await current()).process_id),
+            /--headless=new/,
+          );
+          await stop();
+          await waitRunning(false);
+
+          await app.invoke("cloud_exchange_device_code", { code: "ann" });
+          await app.waitForText(en.paidWelcome.later);
+          await app.clickTextIn(
+            '[data-slot="paid-welcome"]',
+            en.paidWelcome.later,
+          );
+          const saved = await app.invoke("save_app_settings", {
+            settings: {
+              ...(await app.invoke("get_app_settings")),
+              api_enabled: true,
+              api_port: 0,
+              api_token: null,
+            },
+          });
+          const port = await app.invoke("start_api_server", { port: 0 });
+          const requestRun = (route = "run") =>
+            fetch(
+              `http://127.0.0.1:${port}/v1/profiles/${profile.id}/${route}`,
+              {
+                method: "POST",
+                headers: {
+                  authorization: `Bearer ${saved.api_token}`,
+                  "content-type": "application/json",
+                },
+                body: JSON.stringify({
+                  headless: false,
+                  url: `${process.env.DONUT_E2E_FIXTURE_URL}/local-storage`,
+                }),
+              },
+            );
+          const started = await requestRun();
+          assert.equal(started.status, 200);
+          const info = await started.json();
+          assert.equal(info.headless, true);
+          assert.equal(info.attached, false);
+          await waitRunning(true);
+          assert.equal(await isHidden(), true);
+          assert.match(
+            processCommandLine((await current()).process_id),
+            /--headless=new/,
+          );
+          const cdp = await CdpClient.connect(info.remote_debugging_port);
+          try {
+            await cdp.waitFor('location.pathname === "/local-storage"');
+            const { targetId } = await cdp.command("Target.createTarget", {
+              url: "about:blank",
+              newWindow: true,
+            });
+            await cdp.command("Target.activateTarget", { targetId });
+            await cdp.command("Target.closeTarget", { targetId });
+            await cdp.command("Page.bringToFront", {});
+          } finally {
+            cdp.close();
+          }
+          const attached = await requestRun();
+          assert.equal(attached.status, 200);
+          assert.equal((await attached.json()).attached, true);
+          await stop();
+          await waitRunning(false);
+          assert.equal((await requestRun("open-url")).status, 200);
+          await waitRunning(true);
+          assert.equal(await isHidden(), true);
+          assert.match(
+            processCommandLine((await current()).process_id),
+            /--headless=new/,
+          );
+          await stop();
+          await waitRunning(false);
+          await app.clickSelector(run);
+          await waitRunning(true);
+          const visible = (await current()).process_id;
+          assert.doesNotMatch(processCommandLine(visible), /--headless/);
+          assert.equal(await isHidden(), false);
+          assert.equal(
+            (await requestRun()).status,
+            409,
+            "automation leaves a visible profile alone",
+          );
+          assert.equal((await requestRun("open-url")).status, 409);
+          assert.equal((await current()).process_id, visible);
+          await app.invoke("save_app_settings", {
+            settings: {
+              ...(await app.invoke("get_app_settings")),
+              background_automation: false,
+            },
+          });
+          const optedIn = await requestRun();
+          assert.equal(optedIn.status, 200);
+          assert.equal((await optedIn.json()).headless, false);
+          assert.equal((await current()).process_id, visible);
+        } finally {
+          await stop();
+        }
+      },
+      { seedDownloadedBrowser: true, extraEnv: cloud.env },
+    );
+  } finally {
+    await cloud.close();
+  }
 });

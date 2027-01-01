@@ -4946,6 +4946,18 @@ fn locator_schema(description: &str) -> serde_json::Value {
   })
 }
 
+// A client can issue a tab or page command without calling run_profile.
+async fn check_local_automation(profile: &BrowserProfile) -> Result<(), McpError> {
+  if crate::browser_runner::automation_can_attach(profile).await {
+    return Ok(());
+  }
+  Err(McpError {
+    code: -32000,
+    message: "This profile has a visible window. Stop it and choose Run in background before starting automation.".into(),
+    data: None,
+  })
+}
+
 /// Where a profile's browser is, as the browser tools report it, with its
 /// page watched for dialogs.
 async fn resolve_target(profile: &BrowserProfile) -> Result<CdpTarget, McpError> {
@@ -4960,13 +4972,17 @@ async fn locate_target(profile: &BrowserProfile) -> Result<CdpTarget, McpError> 
   if let Some((_, target)) = pinned_profiles::get(&profile.id.to_string()) {
     return Ok(target);
   }
-  crate::cdp_target::resolve(profile)
+  let target = crate::cdp_target::resolve(profile)
     .await
     .map_err(|e| McpError {
       code: -32000,
       message: e.to_string(),
       data: None,
-    })
+    })?;
+  if !target.is_remote() {
+    check_local_automation(profile).await?;
+  }
+  Ok(target)
 }
 
 /// Watch the page for dialogs, and refuse it while one holds it: a dialog that
@@ -5999,7 +6015,7 @@ impl McpServer {
       },
       McpTool {
         name: "run_profile".to_string(),
-        description: "Launch a browser profile with an optional URL. A profile that is already running is taken over as it is, with no restart. Requires an active Pro subscription.".to_string(),
+        description: "Launch a browser profile with an optional URL. Reuses a running profile without restarting it. Background automation opens new profiles without a window and refuses to reuse visible ones. Requires an active Pro subscription.".to_string(),
         input_schema: serde_json::json!({
           "type": "object",
           "properties": {
@@ -6013,7 +6029,7 @@ impl McpServer {
             },
             "headless": {
               "type": "boolean",
-              "description": "Run the browser in headless mode"
+              "description": "Request headless mode. Background automation also enforces this on this device."
             },
             "save_downloads": {
               "type": "boolean",
@@ -6054,7 +6070,7 @@ impl McpServer {
             },
             "headless": {
               "type": "boolean",
-              "description": "Run the browsers in headless mode"
+              "description": "Request headless mode. Background automation also enforces this on this device."
             }
           },
           "required": ["profile_ids"]
@@ -9232,6 +9248,7 @@ impl McpServer {
     // A browser the person already opened is taken over as it is, never
     // restarted: the tools reach it on its DevTools port.
     if let Some(port) = crate::browser_tabs::local_port(profile).await {
+      check_local_automation(profile).await?;
       if let Some(url) = url {
         crate::browser_tabs::open(profile, url)
           .await
@@ -12396,9 +12413,13 @@ impl McpServer {
         });
       }
     }
-    crate::browser_tabs::TabBrowser::of(profile)
+    let browser = crate::browser_tabs::TabBrowser::of(profile)
       .await
-      .map_err(tab_error)
+      .map_err(tab_error)?;
+    if let crate::browser_tabs::TabBrowser::Here(local) = &browser {
+      check_local_automation(local).await?;
+    }
+    Ok(browser)
   }
 
   async fn handle_list_tabs(
@@ -14665,7 +14686,12 @@ impl McpServer {
     };
 
     let info = crate::synchronizer::SynchronizerManager::instance()
-      .start_session(app, leader_id.to_string(), follower_ids)
+      .start_session(
+        app,
+        leader_id.to_string(),
+        follower_ids,
+        crate::settings_manager::background_automation(),
+      )
       .await
       .map_err(|e| McpError {
         code: -32000,

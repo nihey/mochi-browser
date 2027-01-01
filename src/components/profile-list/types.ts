@@ -50,7 +50,8 @@ export interface ProfileListMeta {
     method: "pointer" | "keyboard",
   ) => void;
   startRename: (profile: BrowserProfile) => void;
-  launchRow: (profile: BrowserProfile) => void;
+  launchRow: (profile: BrowserProfile, background?: boolean) => void;
+  backgroundProfiles: ReadonlySet<string>;
   /** Stops a launch in progress before its browser opens. */
   cancelRow: (profile: BrowserProfile) => void;
   stopRow: (profile: BrowserProfile) => void;
@@ -228,7 +229,10 @@ export interface ProfilesListProps {
   allProfiles?: BrowserProfile[];
   /** All groups, for the profiles that could be sorted into one. */
   groups: GroupWithCount[];
-  onLaunchProfile: (profile: BrowserProfile) => void | Promise<unknown>;
+  onLaunchProfile: (
+    profile: BrowserProfile,
+    options?: { background?: boolean },
+  ) => void | Promise<unknown>;
   onCancelLaunch: (profile: BrowserProfile) => Promise<void>;
   onKillProfile: (profile: BrowserProfile) => void | Promise<void>;
   onCloneProfile: (profile: BrowserProfile) => void | Promise<void>;

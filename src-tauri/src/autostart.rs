@@ -121,13 +121,18 @@ fn reopenable(
 
 /// At exit: note the running profiles when the setting is on, else forget any
 /// earlier list.
-pub fn remember_running_profiles() {
+pub async fn remember_running_profiles() {
   let ids: Vec<String> = if reopen_enabled() {
+    // Resuming an automated process as a regular window would steal focus.
+    let hidden = crate::wayfern_manager::WayfernManager::instance()
+      .background_pids()
+      .await;
     crate::profile::ProfileManager::instance()
       .list_profiles()
       .unwrap_or_default()
       .iter()
       .filter(|p| !p.temporary && is_running(p))
+      .filter(|p| !p.process_id.is_some_and(|pid| hidden.contains(&pid)))
       .map(|p| p.id.to_string())
       .collect()
   } else {

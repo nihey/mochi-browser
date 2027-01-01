@@ -2161,7 +2161,7 @@ test("agent tasks and routines follow the engine contract", async () => {
       });
       assert.equal(batch.tasks.length, 3);
       assert.equal(batch.concurrency, 2);
-      assert.equal(batch.headless, false, "a task is watched, not headless");
+      assert.equal(batch.headless, true, "new tasks default to background");
       const done = await settle(batch.id, "the three tasks");
       assert.equal(done.tally.done, 3);
       assert.equal(done.tally.creditsUsed, 3 * 42);
@@ -2200,11 +2200,22 @@ test("agent tasks and routines follow the engine contract", async () => {
         description: "the three browsers are closed",
       });
       assert.deepEqual((await closed()).sort(), [...ids].sort());
+      await app.invoke("save_app_settings", {
+        settings: {
+          ...(await app.invoke("get_app_settings")),
+          background_automation: false,
+        },
+      });
       const looked = await start({
         profileIds: [ids[0], ids[1]],
         prompt: "[approval] Compare the prices",
         autonomy: "ask",
       });
+      assert.equal(
+        looked.headless,
+        false,
+        "a watched task can still open a window",
+      );
       const questions = [
         await taskIn(looked.id, ids[0], "needs_approval"),
         await taskIn(looked.id, ids[1], "needs_approval"),

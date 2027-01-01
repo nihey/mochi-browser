@@ -1,6 +1,6 @@
 # Mochi Browser
 
-Mochi Browser is a public [Donut Browser](https://github.com/donutbrowser/donutbrowser) fork under [AGPL-3.0](LICENSE). Modified on January 1, 2027 to add local Chromium and Brave profiles and optional persistent protection.
+Mochi Browser is a public [Donut Browser](https://github.com/donutbrowser/donutbrowser) fork under [AGPL-3.0](LICENSE). The January 1, 2027 changes add local Chromium and Brave profiles, optional persistent protection and background automation.
 
 ## Choose a browser per profile
 
@@ -23,6 +23,16 @@ The bundled extension runs in HTTP and HTTPS documents and frames. It changes on
 
 This is partial fingerprint protection. Workers, browser and OS versions, fonts, screen, GPU and other device details can remain visible. Updates or changes to the underlying device can change the resulting fingerprint. For this mode, install a Chromium build that allows unpacked extensions. At launch Mochi checks synthetic canvas and audio output in a temporary loopback frame before opening your pages. If the check fails, it stops that launch.
 
+## Keep working while automation runs
+
+**Settings → System → Run automation in the background** is on by default. New local browser launches from the API, MCP and agent tasks use headless mode. Opening a tab, switching tabs or opening a pop-up in one of those browsers creates no desktop window. The setting also applies when a client asks for a visible launch. Turn it off before starting a job that needs a visible window. Explicit headless jobs remain headless.
+
+- **Run** opens a normal window. This includes ordinary bulk launches.
+- **Right-click a stopped profile → Run in background** to start it without a window for a tool that connects to an existing browser. Use **Stop** and then **Run** when you need to interact with the browser directly.
+- A background browser starts a fresh session with its saved profile data. It skips automatic tab restoration and saved start pages. The desktop's reopen-at-start option skips background processes.
+
+A running window cannot be moved into headless mode. With the setting on, the local API endpoints `run` and `open-url` return `409 PROFILE_RUNNING` for a visible session. MCP launch requests and new agent tasks also leave that window alone. Stop the profile first or use a separate automation profile. Tools that connect directly to an existing visible browser or launch Chrome independently still control their own windows.
+
 ## Install
 
 Use Node 26, the pnpm version in `package.json`, stable Rust, and the [desktop build dependencies](CONTRIBUTING.md#manual-setup).
@@ -44,7 +54,7 @@ Quit Donut and back up the profile directory before starting Mochi. Release buil
 
 ### Test local profiles
 
-With Chromium and Brave installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six Chromium profiles, checks independent shutdown, verifies the Brave browser and compares protected readings between profiles and after a restart. Linux requires Xvfb. No Wayfern test account is needed.
+With Chromium and Brave installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six Chromium profiles, checks independent shutdown, verifies the Brave browser and compares protected readings between profiles and after a restart. It also tests background launches through the profile menu and local API, a visible manual launch and the refusal to take over a visible window. Linux requires Xvfb. No Wayfern test account is needed.
 
 ## Updating from Donut
 

@@ -161,7 +161,7 @@ impl WayfernManager {
       .await;
     Ok(
       self
-        .register_browser(profile_path, pid, port, url, None)
+        .register_browser(profile_path, pid, port, url, None, headless)
         .await,
     )
   }

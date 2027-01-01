@@ -892,6 +892,7 @@ impl SynchronizerManager {
     app_handle: tauri::AppHandle,
     leader_profile_id: String,
     follower_profile_ids: Vec<String>,
+    background: bool,
   ) -> Result<SyncSessionInfo, String> {
     // Validate: leader must be wayfern
     let profiles = ProfileManager::instance()
@@ -933,6 +934,13 @@ impl SynchronizerManager {
           fp.name
         ));
       }
+      if background
+        && fp
+          .process_id
+          .is_some_and(crate::proxy_storage::is_process_running)
+      {
+        return Err(crate::backend_error("PROFILE_RUNNING"));
+      }
       follower_profiles.push(fp);
     }
 
@@ -955,17 +963,23 @@ impl SynchronizerManager {
 
     let session_id = uuid::Uuid::new_v4().to_string();
 
-    // Launch leader first so it gets focus
-    crate::browser_runner::launch_browser_profile(app_handle.clone(), leader.clone(), None, None)
-      .await
-      .map_err(|e| {
-        // The launch logged its own failure; its text can carry the name.
-        log::error!(
-          "Synchronizer start failed step=launch_leader profile={}",
-          leader.id
-        );
-        format!("Failed to launch leader: {e}")
-      })?;
+    // Launch the leader before its followers.
+    crate::browser_runner::launch_browser_profile(
+      app_handle.clone(),
+      leader.clone(),
+      None,
+      None,
+      Some(background),
+    )
+    .await
+    .map_err(|e| {
+      // The launch logged its own failure; its text can carry the name.
+      log::error!(
+        "Synchronizer start failed step=launch_leader profile={}",
+        leader.id
+      );
+      format!("Failed to launch leader: {e}")
+    })?;
 
     // Launch followers in parallel batches of MAX_CONCURRENT_LAUNCHES
     for chunk in follower_profiles.chunks(MAX_CONCURRENT_LAUNCHES) {
@@ -974,9 +988,15 @@ impl SynchronizerManager {
         let ah = app_handle.clone();
         let fp = fp.clone();
         set.spawn(async move {
-          crate::browser_runner::launch_browser_profile(ah, fp.clone(), None, None)
-            .await
-            .map_err(|e| (fp.id, fp.name.clone(), e.to_string()))
+          crate::browser_runner::launch_browser_profile(
+            ah,
+            fp.clone(),
+            None,
+            None,
+            Some(background),
+          )
+          .await
+          .map_err(|e| (fp.id, fp.name.clone(), e.to_string()))
         });
       }
       while let Some(result) = set.join_next().await {
@@ -987,7 +1007,18 @@ impl SynchronizerManager {
             // Kill leader and all already-launched followers
             let _ =
               crate::browser_runner::kill_browser_profile(app_handle.clone(), leader.clone()).await;
+            // A regular launch may have won the race for a follower.
+            let hidden = if background {
+              crate::browser_runner::list_background_profiles()
+                .await
+                .unwrap_or_default()
+            } else {
+              Vec::new()
+            };
             for fp in &follower_profiles {
+              if background && !hidden.contains(&fp.id.to_string()) {
+                continue;
+              }
               let _ =
                 crate::browser_runner::kill_browser_profile(app_handle.clone(), fp.clone()).await;
             }
@@ -1003,8 +1034,9 @@ impl SynchronizerManager {
       }
     }
 
-    // Bring leader window to front after all followers launched
-    Self::focus_leader_window(&leader).await;
+    if !background {
+      Self::focus_leader_window(&leader).await;
+    }
 
     // Build follower states, keeping the order the user selected them in.
     let followers: Vec<SyncFollowerState> = follower_profiles
@@ -2395,7 +2427,7 @@ pub async fn start_sync_session(
   follower_profile_ids: Vec<String>,
 ) -> Result<SyncSessionInfo, String> {
   SynchronizerManager::instance()
-    .start_session(app_handle, leader_profile_id, follower_profile_ids)
+    .start_session(app_handle, leader_profile_id, follower_profile_ids, false)
     .await
 }
 

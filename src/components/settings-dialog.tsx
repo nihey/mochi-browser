@@ -947,6 +947,28 @@ export function SettingsDialog({
                     }
                   />
                   <SwitchRow
+                    id="settings-background-automation"
+                    label={t("settings.system.backgroundAutomation")}
+                    description={t(
+                      "settings.system.backgroundAutomationDescription",
+                    )}
+                    checked={settings.background_automation ?? true}
+                    onCheckedChange={(v) =>
+                      update({ background_automation: v })
+                    }
+                    icon={
+                      <RowIcon
+                        tone={
+                          (settings.background_automation ?? true)
+                            ? "primary"
+                            : "muted"
+                        }
+                      >
+                        <LuEyeOff />
+                      </RowIcon>
+                    }
+                  />
+                  <SwitchRow
                     id="settings-system-notifications"
                     label={t("settings.system.notifications")}
                     description={t("settings.system.notificationsDescription")}

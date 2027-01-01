@@ -43,6 +43,8 @@ export interface RowMenuActions {
   canRename: boolean;
   canTrash: boolean;
   onToggleRun: () => void;
+  onRunBackground?: () => void;
+  inBackground?: boolean;
   /** Brings the browser window forward; only while it runs here. */
   onShowWindow?: () => void;
   onOpenDetails: () => void;
@@ -141,6 +143,20 @@ export function RowContextMenuContent({
           : t("profiles.actions.launch")}
         <ContextMenuShortcut>{`${mod}${enter}`}</ContextMenuShortcut>
       </ContextMenuItem>
+      {actions.onRunBackground && (
+        <ContextMenuItem
+          data-slot="profile-run-background"
+          onSelect={actions.onRunBackground}
+        >
+          <LuEyeOff />
+          {t("profileTable.menu.runBackground")}
+        </ContextMenuItem>
+      )}
+      {actions.inBackground && (
+        <ContextMenuLabel data-slot="profile-running-background">
+          {t("profileTable.menu.inBackground")}
+        </ContextMenuLabel>
+      )}
       {actions.onShowWindow && (
         <ContextMenuItem
           data-slot="profile-row-show-window"

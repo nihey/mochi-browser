@@ -252,6 +252,11 @@ export const commandCoverage = {
       "translation::remove_translation_language",
     ],
   },
+  chromium: {
+    suite: "chromium",
+    level: "integration",
+    commands: ["browser_runner::list_background_profiles"],
+  },
   browser: {
     suite: "browser",
     level: "integration",

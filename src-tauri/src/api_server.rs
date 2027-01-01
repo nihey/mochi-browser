@@ -492,7 +492,7 @@ pub struct ToastPayload {
 struct RunProfileResponse {
   profile_id: String,
   remote_debugging_port: u16,
-  /// The mode asked for. A browser that was already running keeps its own.
+  /// Whether the launched or attached browser runs without a desktop window.
   headless: bool,
   /// True when the profile was already running and was taken over as it is,
   /// with no restart.
@@ -639,6 +639,7 @@ struct CookieBotUsageQuery {
 #[derive(Debug, Deserialize, ToSchema)]
 struct RunProfileRequest {
   url: Option<String>,
+  /// Request headless mode. Background automation also enforces this on this device.
   headless: Option<bool>,
 }
 
@@ -720,7 +721,7 @@ struct BatchRunRequest {
   profile_ids: Vec<String>,
   /// Optional URL to open in every launched profile.
   url: Option<String>,
-  /// Launch headless. Defaults to false.
+  /// Request headless mode. Background automation also enforces this on this device.
   headless: Option<bool>,
   /// Pause between the starts of two launches, in milliseconds (0 to 60000).
   /// Defaults to the app's bulk launch delay.
@@ -3814,7 +3815,7 @@ async fn remove_extension_from_group_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Profile is locked by another team member, open on another device of the account, running on the remote fleet, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "A visible browser is protected by background automation (PROFILE_RUNNING). Profile is locked by another team member, open on another device of the account, running on the remote fleet, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The profile lock service could not be reached, or the profile's files could not be downloaded from sync before its first launch here"),
     (status = 500, description = "Internal server error")
@@ -3837,7 +3838,6 @@ async fn run_profile(
   }
 
   free_of_agent_tasks(&id)?;
-  let headless = request.headless.unwrap_or(false);
   let url = request.url;
   // Same allowlist the MCP surface enforces, from the same predicate so the two
   // cannot drift: `Page.navigate` will load `file:///…` and the content tools
@@ -3873,6 +3873,11 @@ async fn run_profile(
   // A browser the person already opened is handed over as it is, never
   // restarted: its DevTools port is the answer, with the URL in a new tab.
   if let Some(port) = crate::browser_tabs::local_port(profile).await {
+    if !crate::browser_runner::automation_can_attach(profile).await {
+      return Err(manager_error_response(crate::backend_error(
+        "PROFILE_RUNNING",
+      )));
+    }
     if let Some(url) = url.as_deref() {
       crate::browser_tabs::open(profile, url)
         .await
@@ -3885,7 +3890,10 @@ async fn run_profile(
     return Ok(Json(RunProfileResponse {
       profile_id: profile.id.to_string(),
       remote_debugging_port: port,
-      headless,
+      headless: crate::wayfern_manager::WayfernManager::instance()
+        .background_pids()
+        .await
+        .contains(&profile.process_id.unwrap_or_default()),
       attached: true,
     }));
   }
@@ -3911,11 +3919,16 @@ async fn run_profile(
 
   // Use the same launch path as the main app, but force a fresh instance with
   // remote debugging enabled so the returned port is the one the browser binds.
+  let options = crate::browser_runner::LaunchOptions::automation(
+    Some(remote_debugging_port),
+    request.headless.unwrap_or(false),
+  );
+  let headless = options.headless;
   let updated_profile = crate::browser_runner::launch_browser_profile_impl(
     state.app_handle.clone(),
     profile.clone(),
     url,
-    crate::browser_runner::LaunchOptions::automation(Some(remote_debugging_port), headless),
+    options,
   )
   .await
   .map_err(manager_error_response)?;
@@ -5057,7 +5070,7 @@ async fn get_cookie_bot_usage(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Profile is locked by another team member, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "A visible browser is protected by background automation (PROFILE_RUNNING). Profile is locked by another team member, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The profile lock service could not be reached, or the profile's files could not be downloaded from sync before its first launch here"),
     (status = 500, description = "Internal server error")
@@ -5095,6 +5108,7 @@ async fn open_url_in_profile(
       state.app_handle.clone(),
       id,
       request.url,
+      crate::wayfern_manager::LaunchKind::Automation,
       crate::launch_gate::FingerprintGate::Advisory,
     )
     .await
@@ -6157,6 +6171,11 @@ async fn agent_target_for(
   let target = crate::cdp_target::resolve(&profile)
     .await
     .map_err(resolve_error_response)?;
+  if !target.is_remote() && !crate::browser_runner::automation_can_attach(&profile).await {
+    return Err(manager_error_response(crate::backend_error(
+      "PROFILE_RUNNING",
+    )));
+  }
   Ok(crate::mcp_server::AgentContext::new(profile, target))
 }
 
