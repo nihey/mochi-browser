@@ -1,36 +1,59 @@
-//! Stock Chromium for explicitly created local profiles. The executable
+//! Chromium and Brave for explicitly created local profiles. The executable
 //! belongs to this machine, never to imported or synced profile metadata.
 use super::{launch_pages, LaunchKind, WayfernLaunchResult, WayfernManager};
+use crate::browser::LocalEngine;
 use crate::browser_output::BrowserOutput;
 use crate::profile::BrowserProfile;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use tokio::process::Command;
 
-pub(crate) fn executable() -> Result<PathBuf, String> {
-  let configured = std::env::var_os("DONUT_CHROMIUM_PATH").map(PathBuf::from);
+mod protection;
+
+pub(crate) fn executable(engine: LocalEngine) -> Result<PathBuf, String> {
+  let brave = engine == LocalEngine::SystemBrave;
+  let (setting, missing) = if brave {
+    ("DONUT_BRAVE_PATH", "SYSTEM_BRAVE_MISSING")
+  } else {
+    ("DONUT_CHROMIUM_PATH", "SYSTEM_CHROMIUM_MISSING")
+  };
   #[cfg(target_os = "linux")]
-  let candidates = vec![
-    PathBuf::from("/usr/bin/chromium"),
-    PathBuf::from("/usr/bin/chromium-browser"),
-  ];
+  let candidates = if brave {
+    // Prefer the browser itself. A distro shell wrapper can have a different PID.
+    vec![
+      PathBuf::from("/opt/brave.com/brave/brave"),
+      PathBuf::from("/usr/bin/brave-browser"),
+      PathBuf::from("/usr/bin/brave"),
+    ]
+  } else {
+    vec![
+      PathBuf::from("/usr/bin/chromium"),
+      PathBuf::from("/usr/bin/chromium-browser"),
+    ]
+  };
   #[cfg(target_os = "macos")]
-  let candidates = vec![PathBuf::from(
-    "/Applications/Chromium.app/Contents/MacOS/Chromium",
-  )];
+  let candidates = vec![PathBuf::from(if brave {
+    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+  } else {
+    "/Applications/Chromium.app/Contents/MacOS/Chromium"
+  })];
   #[cfg(target_os = "windows")]
   let candidates = ["LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"]
     .iter()
     .filter_map(std::env::var_os)
-    .map(|root| PathBuf::from(root).join(r"Chromium\Application\chrome.exe"))
+    .map(|root| {
+      PathBuf::from(root).join(if brave {
+        r"BraveSoftware\Brave-Browser\Application\brave.exe"
+      } else {
+        r"Chromium\Application\chrome.exe"
+      })
+    })
     .collect::<Vec<_>>();
-  let path = match configured {
-    Some(path) => Some(path),
-    None => candidates.into_iter().find(|path| path.is_file()),
-  };
-  path
+  std::env::var_os(setting)
+    .map(PathBuf::from)
+    .or_else(|| candidates.into_iter().find(|path| path.is_file()))
     .filter(|path| path.is_absolute() && path.is_file())
-    .ok_or_else(|| crate::backend_error("SYSTEM_CHROMIUM_MISSING"))
+    .ok_or_else(|| crate::backend_error(missing))
 }
 
 fn command(
@@ -72,6 +95,7 @@ impl WayfernManager {
   #[allow(clippy::too_many_arguments)]
   pub(super) async fn launch_system_chromium(
     &self,
+    engine: LocalEngine,
     profile: &BrowserProfile,
     profile_path: &str,
     url: Option<&str>,
@@ -87,16 +111,21 @@ impl WayfernManager {
     };
     // Every launch must have its own local routing worker.
     let proxy = proxy_url.ok_or_else(|| crate::backend_error("INTERNAL_ERROR"))?;
-    let mut child = command(
-      &executable()?,
-      profile_path,
-      port,
-      proxy,
-      extension_paths,
-      headless,
-    )
-    .spawn()
-    .map_err(|e| crate::backend_error_with_detail("SYSTEM_CHROMIUM_FAILED", e.to_string()))?;
+    let binary = executable(engine)?;
+    let failed = if engine == LocalEngine::SystemBrave {
+      "SYSTEM_BRAVE_FAILED"
+    } else {
+      "SYSTEM_CHROMIUM_FAILED"
+    };
+    let mut extensions = extension_paths.to_vec();
+    if engine == LocalEngine::MochiChromium {
+      let folder = protection::prepare(profile.id)
+        .map_err(|_| crate::backend_error("PROFILE_PROTECTION_FAILED"))?;
+      extensions.insert(0, folder);
+    }
+    let mut child = command(&binary, profile_path, port, proxy, &extensions, headless)
+      .spawn()
+      .map_err(|e| crate::backend_error_with_detail(failed, e.to_string()))?;
     let pid = child.id();
     let output = BrowserOutput::watch(&mut child);
     let targets = match self
@@ -107,9 +136,24 @@ impl WayfernManager {
       Err(error) => {
         let _ = child.kill().await;
         log::warn!("Chromium startup failed profile={} err={error}", profile.id);
-        return Err(crate::backend_error("SYSTEM_CHROMIUM_FAILED").into());
+        return Err(crate::backend_error(failed).into());
       }
     };
+    if engine == LocalEngine::MochiChromium {
+      let ready = match targets
+        .first()
+        .and_then(|t| t.websocket_debugger_url.as_deref())
+      {
+        Some(page) => protection::ready(self, page).await,
+        None => false,
+      };
+      if !ready {
+        if let Some(pid) = pid {
+          self.stop_browser_process(pid, Some(port)).await;
+        }
+        return Err(crate::backend_error("PROFILE_PROTECTION_FAILED").into());
+      }
+    }
     crate::browser_output::report_crash(child, output, profile.id);
     let pages = launch_pages(url, &profile.start_urls, kind);
     self

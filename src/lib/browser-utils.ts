@@ -22,12 +22,31 @@ import { getCurrentOS } from "@/lib/platform";
 
 export { getCurrentOS } from "@/lib/platform";
 
+export const profileEngines = [
+  "wayfern",
+  "mochi-chromium",
+  "system-brave",
+  "system-chromium",
+] as const;
+
+export type ProfileEngine = (typeof profileEngines)[number];
+export type LocalEngine = Exclude<ProfileEngine, "wayfern">;
+
+export function localEngineLabel(browser: string): string | null {
+  return browser !== "wayfern" &&
+    profileEngines.some((engine) => engine === browser)
+    ? getBrowserDisplayName(browser)
+    : null;
+}
+
 /**
  * Map internal browser names to display names
  */
 export function getBrowserDisplayName(browserType: string): string {
   const browserNames: Record<string, string> = {
     wayfern: "Wayfern",
+    "system-brave": "Brave",
+    "mochi-chromium": "Mochi",
     "system-chromium": "Chromium",
   };
 
@@ -41,6 +60,9 @@ export function getBrowserDisplayName(browserType: string): string {
  */
 export function getBrowserIcon(browserType: string) {
   switch (browserType) {
+    case "system-brave":
+      return SiBrave;
+    case "mochi-chromium":
     case "system-chromium":
     case "wayfern":
       return FaChrome;

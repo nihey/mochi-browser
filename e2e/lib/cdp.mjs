@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -8,6 +9,25 @@ export function scriptLiteral(value) {
     /[<>\u2028\u2029]/g,
     (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`,
   );
+}
+
+export function processCommandLine(pid) {
+  assert.ok(Number.isInteger(pid) && pid > 0);
+  if (process.platform === "win32") {
+    return execFileSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').CommandLine`,
+      ],
+      { encoding: "utf8" },
+    );
+  }
+  return execFileSync("ps", ["-ww", "-p", String(pid), "-o", "command="], {
+    encoding: "utf8",
+  });
 }
 
 export class CdpClient {

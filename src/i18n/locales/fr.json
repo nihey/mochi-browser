@@ -527,7 +527,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "Utiliser Chromium du système",
+    "engine": "Navigateur",
+    "persistent": "Mochi · Persistant",
+    "persistentHint": "Chromium avec des mesures canvas et audio stables par site et par profil. Les autres informations de l’appareil restent visibles. Les exports audio et image peuvent varier légèrement.",
+    "braveHint": "Brave modifie la protection selon le site et la session. Le profil peut sembler différent après un redémarrage.",
     "chromiumHint": "Chaque profil a ses propres cookies et données. Les sites voient votre navigateur et votre appareil réels. Les empreintes Wayfern sont indisponibles.",
     "antiDetect": {
       "title": "Navigateur anti-détection",
@@ -2483,6 +2486,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "Installez Brave ou indiquez le chemin de l’exécutable dans DONUT_BRAVE_PATH.",
+    "systemBraveFailed": "Brave n’a pas pu démarrer. Vérifiez son installation.",
+    "profileProtectionFailed": "Impossible de lancer la protection persistante. Vérifiez que Chromium accepte les extensions non empaquetées et que Mochi peut écrire dans le cache.",
     "systemChromiumMissing": "Installez Chromium ou indiquez le chemin absolu de son exécutable dans DONUT_CHROMIUM_PATH.",
     "systemChromiumFailed": "Impossible de lancer Chromium. Vérifiez son installation, puis réessayez.",
     "incorrectPassword": "Mot de passe incorrect",

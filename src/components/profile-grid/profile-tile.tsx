@@ -214,9 +214,9 @@ export const ProfileTile = memo(function ProfileTile({
             <span className="truncate">{name}</span>
           </button>
         )}
-        {model.isSystemChromium && (
+        {model.engineLabel && (
           <span className="ml-1 shrink-0 text-xs text-muted-foreground">
-            {t("extensions.compatibility.chromium")}
+            {model.engineLabel}
           </span>
         )}
         {model.isPinned && (

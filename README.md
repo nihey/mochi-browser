@@ -1,16 +1,27 @@
 # Mochi Browser
 
-Mochi Browser is a public [Donut Browser](https://github.com/donutbrowser/donutbrowser) fork under [AGPL-3.0](LICENSE). Modified on January 1, 2027 to add local profiles for stock Chromium.
+Mochi Browser is a public [Donut Browser](https://github.com/donutbrowser/donutbrowser) fork under [AGPL-3.0](LICENSE). Modified on January 1, 2027 to add local Chromium and Brave profiles and optional persistent protection.
 
-## Run more than five profiles
+## Choose a browser per profile
 
-1. Install Chromium on your computer.
-2. In **New → Profile**, turn on **Use system Chromium**. Enter a name and choose how many profiles to create.
-3. Select the profiles and click **Run**. You can open more than five together. The bulk launch setting controls how many start in parallel. Each stays open until you close it.
+In **New → Profile → Browser**, choose an engine, enter a name and set the number of profiles. Select the profiles and click **Run**. The bulk launch setting controls how many start at once. You can keep more than five local profiles running, subject to your computer's resources.
 
-Each Chromium profile has its own cookies, history, and storage. Sites see your computer's actual browser and device. Wayfern fingerprints, its cross-OS identities, and Wayfern-only tools are unavailable in this mode.
+| Browser | What a profile uses |
+| --- | --- |
+| Wayfern (default) | Your existing Wayfern engine, device identity and plan limits. |
+| Mochi · Persistent | Installed Chromium with a repeatable, site-specific pattern for canvas and offline audio readings. |
+| Brave | Installed Brave with its own Shields settings. Its fingerprint protection can change across sessions. |
+| Chromium | Installed Chromium with separate cookies and storage and the usual device information. |
 
-**Existing Donut profiles stay on Wayfern.** Its own limits still apply. Mochi never changes a profile's engine after a failed launch. To add another window while five Wayfern profiles are running, create a new Chromium profile.
+The browser choice stays with the profile. Existing Donut profiles keep their Wayfern identities. The local choices have separate browser directories, require no Wayfern fingerprint allowance and do not provide Wayfern cross-OS identities. If a browser cannot launch, Mochi reports the error and keeps your selection.
+
+### What persists
+
+**Mochi · Persistent** derives a local seed from the profile UUID. Renaming the profile, restarting Chromium or clearing Mochi's extension cache preserves the seed. A different profile ID gets a fresh seed. The same top-level origin (scheme, host and port) gets the same pattern in that profile. This consistency can also make repeat visits easier for that site to link.
+
+The bundled extension runs in HTTP and HTTPS documents and frames. It changes one low bit of the red channel in supported 2D canvas reads, processes canvas exports up to 4,194,304 pixels and slightly adjusts nonzero samples from offline Web Audio rendering. Edited pictures and audio exports can differ slightly. Choose plain Chromium for exact exports.
+
+This is partial fingerprint protection. Workers, browser and OS versions, fonts, screen, GPU and other device details can remain visible. Updates or changes to the underlying device can change the resulting fingerprint. For this mode, install a Chromium build that allows unpacked extensions. At launch Mochi checks synthetic canvas and audio output in a temporary loopback frame before opening your pages. If the check fails, it stops that launch.
 
 ## Install
 
@@ -25,15 +36,15 @@ STABLE_RELEASE=1 pnpm tauri build --no-bundle
 
 Run `src-tauri/target/release/donutbrowser` (on Windows, `donutbrowser.exe`). Keep the matching `donut-proxy` and `xray` executables alongside it. The app checks this fork for app releases. The Donut website's installers install upstream Donut.
 
-Mochi looks for Chromium in the standard application locations on Linux, macOS, and Windows. To select another installation, set `DONUT_CHROMIUM_PATH` to the absolute path of the Chromium executable in the environment that starts Mochi.
+Mochi looks for Chromium and Brave in the standard application locations on Linux, macOS, and Windows. Set `DONUT_CHROMIUM_PATH` or `DONUT_BRAVE_PATH` in the environment that starts Mochi to select another installation. Use an absolute path to the browser executable.
 
 ### Switching from Donut
 
-Quit Donut and back up the profile directory before starting Mochi. Release builds use the same application ID and data directory as Donut. On Linux the default is `~/.local/share/DonutBrowser`. Only run one manager at a time. Keep the original installer or binary for rollback. Upstream Donut cannot launch profiles created with the new Chromium option.
+Quit Donut and back up the profile directory before starting Mochi. Release builds use the same application ID and data directory as Donut. On Linux the default is `~/.local/share/DonutBrowser`. Only run one manager at a time. Keep the original installer or binary for rollback. Upstream Donut cannot launch Mochi's local profile types.
 
-### Test the Chromium flow
+### Test local profiles
 
-With Chromium installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six profiles, and checks that closing one leaves the others running. Linux requires Xvfb. No Wayfern test account is needed.
+With Chromium and Brave installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six Chromium profiles, checks independent shutdown, verifies the Brave browser and compares protected readings between profiles and after a restart. Linux requires Xvfb. No Wayfern test account is needed.
 
 ## Updating from Donut
 
@@ -46,7 +57,7 @@ git pull --ff-only origin main
 
 The script fetches Donut's `main`, lists incoming commits, and checks for conflicts against committed code. It works on a fresh clone and uses the `upstream` remote when configured. To keep that remote for other Git commands, run `git remote add upstream https://github.com/donutbrowser/donutbrowser.git` once if it is missing.
 
-When your working tree is clean, use the printed merge command to stage the reviewed commit. If the preview reports conflicts, inspect them first. To resolve them manually, run `git merge --no-ff --no-commit FETCH_HEAD` immediately after the check, resolve the files and stage them. Use `git merge --abort` to cancel a merge in progress. Preserve Mochi's Chromium choice, existing data paths and update source.
+When your working tree is clean, use the printed merge command to stage the reviewed commit. If the preview reports conflicts, inspect them first. To resolve them manually, run `git merge --no-ff --no-commit FETCH_HEAD` immediately after the check, resolve the files and stage them. Use `git merge --abort` to cancel a merge in progress. Preserve Mochi's browser choices, existing data paths and update source.
 
 ```sh
 pnpm install --frozen-lockfile

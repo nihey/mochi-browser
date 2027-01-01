@@ -2,6 +2,7 @@
 //! time or many at once. A template never holds a device: every profile made
 //! from it gets its own.
 
+use crate::browser::LocalEngine;
 use crate::profile::patch::ProfilePatch;
 use crate::profile::{BrowserProfile, ProfileManager};
 use crate::sync::config_entities::{self, ConfigEntity, ConfigKind, ConfigStore};
@@ -419,7 +420,7 @@ pub async fn create_profiles(
   name: &str,
   count: u32,
 ) -> Result<BulkCreateResult, String> {
-  create_local_profiles(app_handle, settings, name, count, false).await
+  create_local_profiles(app_handle, settings, name, count, None).await
 }
 
 // Only the local create dialog chooses the system browser. A saved template
@@ -429,7 +430,7 @@ async fn create_local_profiles(
   mut settings: TemplateSettings,
   name: &str,
   count: u32,
-  system_chromium: bool,
+  local_engine: Option<LocalEngine>,
 ) -> Result<BulkCreateResult, String> {
   if !(1..=MAX_BULK_CREATE).contains(&count) {
     return Err(
@@ -450,10 +451,10 @@ async fn create_local_profiles(
   let _run = BulkRun;
   BULK_CANCEL.store(false, Ordering::SeqCst);
 
-  let (browser, version) = if system_chromium {
-    crate::wayfern_manager::system_chromium::executable()?;
+  let (browser, version) = if let Some(engine) = local_engine {
+    crate::wayfern_manager::system_chromium::executable(engine)?;
     settings.wayfern_config = None;
-    (crate::browser::SYSTEM_CHROMIUM, "system".to_string())
+    (engine.key(), "system".to_string())
   } else {
     let version = latest_wayfern_version().ok_or_else(|| {
       serde_json::json!({ "code": "BROWSER_NOT_DOWNLOADED", "params": { "browser": "Wayfern" } })
@@ -616,6 +617,8 @@ pub async fn bulk_create_profiles(
   settings: TemplateSettings,
   name: String,
   count: u32,
+  local_engine: Option<LocalEngine>,
+  // Preserve calls made by the first Mochi release.
   system_chromium: Option<bool>,
 ) -> Result<BulkCreateResult, String> {
   create_local_profiles(
@@ -623,7 +626,11 @@ pub async fn bulk_create_profiles(
     settings,
     &name,
     count,
-    system_chromium.unwrap_or(false),
+    local_engine.or_else(|| {
+      system_chromium
+        .unwrap_or(false)
+        .then_some(LocalEngine::SystemChromium)
+    }),
   )
   .await
 }

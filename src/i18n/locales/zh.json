@@ -526,7 +526,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "使用系统 Chromium",
+    "engine": "浏览器",
+    "persistent": "Mochi · 持久",
+    "persistentHint": "基于 Chromium，为每个网站和配置文件提供稳定的画布与音频读数。其他设备信息仍然可见。导出的图像与音频可能略有变化。",
+    "braveHint": "Brave 按网站和会话调整指纹保护。同一配置文件重启后可能显示不同的指纹。",
     "chromiumHint": "每个配置文件都有独立的 Cookie 和存储空间。网站可看到您的真实浏览器和设备。无法使用 Wayfern 指纹。",
     "antiDetect": {
       "title": "反检测浏览器",
@@ -2464,6 +2467,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "请安装 Brave 或在 DONUT_BRAVE_PATH 中指定可执行文件的路径。",
+    "systemBraveFailed": "无法启动 Brave。请检查安装。",
+    "profileProtectionFailed": "无法启动持久保护。请确认 Chromium 允许加载已解压的扩展程序，且 Mochi 可写入缓存。",
     "systemChromiumMissing": "请安装 Chromium，或将 DONUT_CHROMIUM_PATH 设置为其可执行文件的绝对路径。",
     "systemChromiumFailed": "无法启动 Chromium。请检查安装情况后重试。",
     "incorrectPassword": "密码不正确",

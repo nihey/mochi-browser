@@ -18,7 +18,11 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { getBrowserDisplayName, isCrossOsProfile } from "@/lib/browser-utils";
+import {
+  getBrowserDisplayName,
+  isCrossOsProfile,
+  localEngineLabel,
+} from "@/lib/browser-utils";
 import { MOTION_SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { BrowserProfile } from "@/types";
@@ -140,9 +144,9 @@ export function NameCell({
           text={name}
           className="text-left leading-none font-medium"
         />
-        {profile.browser === "system-chromium" && (
+        {localEngineLabel(profile.browser) && (
           <span className="shrink-0 text-xs text-muted-foreground">
-            {meta.t("extensions.compatibility.chromium")}
+            {getBrowserDisplayName(profile.browser)}
           </span>
         )}
         {meta.pinned.has(profile.id) && (

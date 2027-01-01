@@ -526,7 +526,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "Use system Chromium",
+    "engine": "Browser",
+    "persistent": "Mochi · Persistent",
+    "persistentHint": "Chromium with stable canvas and audio readings for each site and profile. Other device details remain visible. Image and audio exports may change slightly.",
+    "braveHint": "Brave varies fingerprint protection by site and session. The same profile can look different after a restart.",
     "chromiumHint": "Each profile has separate cookies and storage. Sites see your real browser and device. Wayfern fingerprints are unavailable.",
     "antiDetect": {
       "title": "Anti-Detect Browser",
@@ -2464,6 +2467,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "Install Brave or set DONUT_BRAVE_PATH to its executable.",
+    "systemBraveFailed": "Brave could not start. Check your installation.",
+    "profileProtectionFailed": "Persistent protection failed to start. Check that Chromium allows unpacked extensions and that Mochi can write its cache.",
     "systemChromiumMissing": "Install Chromium or set DONUT_CHROMIUM_PATH to its absolute executable path.",
     "systemChromiumFailed": "Chromium could not start. Check your Chromium installation and try again.",
     "incorrectPassword": "Incorrect password",

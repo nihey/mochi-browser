@@ -63,7 +63,32 @@ pub enum BrowserType {
 
 // System browsers have no entry in the download catalog. Use a distinct
 // profile key so older profiles never change engines on an update.
-pub const SYSTEM_CHROMIUM: &str = "system-chromium";
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum LocalEngine {
+  SystemChromium,
+  SystemBrave,
+  MochiChromium,
+}
+
+impl LocalEngine {
+  pub fn key(self) -> &'static str {
+    match self {
+      Self::SystemChromium => "system-chromium",
+      Self::SystemBrave => "system-brave",
+      Self::MochiChromium => "mochi-chromium",
+    }
+  }
+
+  pub fn from_key(browser: &str) -> Option<Self> {
+    match browser {
+      "system-chromium" => Some(Self::SystemChromium),
+      "system-brave" => Some(Self::SystemBrave),
+      "mochi-chromium" => Some(Self::MochiChromium),
+      _ => None,
+    }
+  }
+}
 
 impl BrowserType {
   pub fn as_str(&self) -> &'static str {

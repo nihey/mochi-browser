@@ -526,7 +526,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "Dùng Chromium trên máy",
+    "engine": "Trình duyệt",
+    "persistent": "Mochi · Cố định",
+    "persistentHint": "Chromium với giá trị canvas và âm thanh ổn định theo từng trang và hồ sơ. Các thông tin thiết bị khác vẫn hiển thị. Hình ảnh và âm thanh xuất ra có thể thay đổi nhẹ.",
+    "braveHint": "Brave thay đổi cách bảo vệ theo trang và phiên. Cùng một hồ sơ có thể trông khác sau khi khởi động lại.",
     "chromiumHint": "Mỗi hồ sơ có cookie và bộ nhớ riêng. Các trang web thấy trình duyệt và thiết bị thật của bạn. Không có dấu vân tay Wayfern.",
     "antiDetect": {
       "title": "Trình duyệt chống phát hiện",
@@ -2464,6 +2467,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "Cài Brave hoặc đặt DONUT_BRAVE_PATH thành đường dẫn tới tệp thực thi.",
+    "systemBraveFailed": "Không thể khởi động Brave. Hãy kiểm tra cài đặt.",
+    "profileProtectionFailed": "Không thể khởi động chế độ bảo vệ cố định. Hãy kiểm tra xem Chromium có cho phép tiện ích đã giải nén và Mochi có thể ghi vào bộ nhớ đệm hay không.",
     "systemChromiumMissing": "Cài đặt Chromium hoặc đặt DONUT_CHROMIUM_PATH thành đường dẫn tuyệt đối đến tệp thực thi.",
     "systemChromiumFailed": "Không thể khởi động Chromium. Hãy kiểm tra bản cài đặt và thử lại.",
     "incorrectPassword": "Mật khẩu không đúng",

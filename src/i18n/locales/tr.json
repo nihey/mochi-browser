@@ -526,7 +526,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "Sistemdeki Chromium’u kullan",
+    "engine": "Tarayıcı",
+    "persistent": "Mochi · Kalıcı",
+    "persistentHint": "Her site ve profil için sabit canvas ve ses ölçümleri sunan Chromium. Diğer cihaz bilgileri görünür kalır. Görüntü ve ses çıktıları biraz değişebilir.",
+    "braveHint": "Brave korumayı siteye ve oturuma göre değiştirir. Aynı profil yeniden başlatıldığında farklı görünebilir.",
     "chromiumHint": "Her profilin çerezleri ve depolama alanı ayrıdır. Siteler gerçek tarayıcınızı ve cihazınızı görür. Wayfern parmak izleri kullanılamaz.",
     "antiDetect": {
       "title": "Anti-detect tarayıcı",
@@ -2464,6 +2467,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "Brave’i yükleyin veya çalıştırılabilir dosyanın yolunu DONUT_BRAVE_PATH ile belirtin.",
+    "systemBraveFailed": "Brave başlatılamadı. Kurulumu kontrol edin.",
+    "profileProtectionFailed": "Kalıcı koruma başlatılamadı. Chromium'un paketlenmemiş uzantılara izin verdiğini ve Mochi'nin önbelleğe yazabildiğini kontrol edin.",
     "systemChromiumMissing": "Chromium’u yükleyin veya DONUT_CHROMIUM_PATH değişkenine yürütülebilir dosyanın mutlak yolunu yazın.",
     "systemChromiumFailed": "Chromium başlatılamadı. Kurulumu kontrol edip tekrar deneyin.",
     "incorrectPassword": "Yanlış parola",

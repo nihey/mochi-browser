@@ -6,6 +6,7 @@ import { useBrowserDownload } from "@/hooks/use-browser-download";
 import { trashIsOff } from "@/hooks/use-trash-events";
 import i18n from "@/i18n";
 import { translateBackendError } from "@/lib/backend-errors";
+import type { LocalEngine } from "@/lib/browser-utils";
 import { type CreateKind, setCreateDraft } from "@/lib/create-drafts";
 import { notifySystem } from "@/lib/system-notify";
 import {
@@ -42,7 +43,7 @@ export type ProfileCreateRequest =
   | { kind: "one"; profile: NewProfileInput }
   | {
       kind: "batch";
-      systemChromium?: boolean;
+      localEngine?: LocalEngine;
       settings: TemplateSettings;
       name: string;
       count: number;
@@ -331,7 +332,7 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
         settings,
         name,
         count,
-        systemChromium: request.systemChromium,
+        localEngine: request.localEngine,
       });
       const [first] = result.created;
       if (count === 1 && first && password) {
@@ -471,7 +472,7 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
     if (request.latestVersion) latestRef.current = request.latestVersion;
     if (
       request.version ||
-      (request.request.kind === "batch" && request.request.systemChromium)
+      (request.request.kind === "batch" && request.request.localEngine)
     ) {
       enqueue(job);
       return;

@@ -445,6 +445,9 @@ export type BackendErrorCode =
   // `detail` names the profile's OS.
   | "WAYFERN_CROSS_OS_PRIMARY_DEVICE"
   | "WAYFERN_IDENTITY_REFUSED"
+  | "SYSTEM_BRAVE_MISSING"
+  | "SYSTEM_BRAVE_FAILED"
+  | "PROFILE_PROTECTION_FAILED"
   | "SYSTEM_CHROMIUM_MISSING"
   | "SYSTEM_CHROMIUM_FAILED"
   | "WAYFERN_INSTANCE_LIMIT_REACHED"
@@ -1592,6 +1595,12 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.wayfernIdentityRefused", {
         detail: parsed.params?.detail ?? "",
       });
+    case "SYSTEM_BRAVE_MISSING":
+      return t("backendErrors.systemBraveMissing");
+    case "SYSTEM_BRAVE_FAILED":
+      return t("backendErrors.systemBraveFailed");
+    case "PROFILE_PROTECTION_FAILED":
+      return t("backendErrors.profileProtectionFailed");
     case "SYSTEM_CHROMIUM_MISSING":
       return t("backendErrors.systemChromiumMissing");
     case "SYSTEM_CHROMIUM_FAILED":

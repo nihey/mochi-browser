@@ -11,7 +11,7 @@ import test from "node:test";
 import { promisify } from "node:util";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
 import { appFromEnvironment, wayfernTermsPath } from "../lib/app.mjs";
-import { CdpClient, scriptLiteral } from "../lib/cdp.mjs";
+import { CdpClient, processCommandLine, scriptLiteral } from "../lib/cdp.mjs";
 import {
   cachedFixtureVersion,
   currentHostOs,
@@ -52,25 +52,6 @@ function processExists(pid) {
   } catch {
     return false;
   }
-}
-
-function processCommandLine(pid) {
-  assert.ok(Number.isInteger(pid) && pid > 0);
-  if (process.platform === "win32") {
-    return execFileSync(
-      "powershell.exe",
-      [
-        "-NoProfile",
-        "-NonInteractive",
-        "-Command",
-        `(Get-CimInstance Win32_Process -Filter 'ProcessId = ${pid}').CommandLine`,
-      ],
-      { encoding: "utf8" },
-    );
-  }
-  return execFileSync("ps", ["-ww", "-p", String(pid), "-o", "command="], {
-    encoding: "utf8",
-  });
 }
 
 async function waitForProcessExit(app, pid) {

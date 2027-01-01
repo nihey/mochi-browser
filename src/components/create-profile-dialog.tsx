@@ -42,7 +42,6 @@ import {
   AnimatedDisclosureChevron,
   AnimatedDisclosureContent,
 } from "@/components/ui/animated-disclosure";
-import { AnimatedSwitch } from "@/components/ui/animated-switch";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -87,7 +86,13 @@ import { useProxyEvents } from "@/hooks/use-proxy-events";
 import { useEntityTrash } from "@/hooks/use-trash-events";
 import { useVpnEvents } from "@/hooks/use-vpn-events";
 import { translateBackendError } from "@/lib/backend-errors";
-import { getOSDisplayName, getOSIcon } from "@/lib/browser-utils";
+import {
+  getBrowserDisplayName,
+  getOSDisplayName,
+  getOSIcon,
+  type ProfileEngine,
+  profileEngines,
+} from "@/lib/browser-utils";
 import { clearCreateDraft, useCreateDraft } from "@/lib/create-drafts";
 import { DNS_BLOCKLIST_LEVELS } from "@/lib/dns-blocklist-levels";
 import { linesFromText } from "@/lib/lines";
@@ -142,7 +147,7 @@ interface ProfileDraft {
   dnsServer: string;
   startPages: string;
   launchHook: string;
-  systemChromium: boolean;
+  engine: ProfileEngine;
   wayfernConfig: WayfernConfig;
   ephemeral: boolean;
   appliedTemplate: ProfileTemplate | null;
@@ -161,7 +166,7 @@ const emptyProfileDraft = (name: string): ProfileDraft => ({
   dnsServer: "",
   startPages: "",
   launchHook: "",
-  systemChromium: false,
+  engine: "wayfern",
   wayfernConfig: defaultWayfernConfig(),
   ephemeral: false,
   appliedTemplate: null,
@@ -250,7 +255,7 @@ export function CreateProfileForm({
       dnsServer: field("dnsServer"),
       startPages: field("startPages"),
       launchHook: field("launchHook"),
-      systemChromium: field("systemChromium"),
+      engine: field("engine"),
       wayfernConfig: field("wayfernConfig"),
       ephemeral: field("ephemeral"),
       appliedTemplate: field("appliedTemplate"),
@@ -285,7 +290,16 @@ export function CreateProfileForm({
   const [dnsServerValid, setDnsServerValid] = useState(true);
   const setStartPages = set.startPages;
   const setLaunchHook = set.launchHook;
-  const systemChromium = draft.systemChromium;
+  const engine = draft.engine ?? "wayfern";
+  const localEngine = engine === "wayfern" ? undefined : engine;
+  const engineHint =
+    engine === "mochi-chromium"
+      ? t("createProfile.persistentHint")
+      : engine === "system-brave"
+        ? t("createProfile.braveHint")
+        : engine === "system-chromium"
+          ? t("createProfile.chromiumHint")
+          : null;
   const wayfernConfig = draft.wayfernConfig;
   const setWayfernConfig = set.wayfernConfig;
   const ephemeral = draft.ephemeral;
@@ -338,7 +352,7 @@ export function CreateProfileForm({
 
   // -1 is a plan with no hourly limit.
   const limited =
-    !systemChromium && allowance !== null && allowance.remaining >= 0;
+    !localEngine && allowance !== null && allowance.remaining >= 0;
   const hourlyCapReached = limited && allowance.remaining === 0;
 
   // The wait in the limit notice counts down by the minute.
@@ -448,7 +462,7 @@ export function CreateProfileForm({
   const browserReady = Boolean(creatableVersion) && !downloading;
   const isCreateDisabled =
     !profileName.trim() ||
-    (!systemChromium && !creatableVersion && !latestVersion && !downloading) ||
+    (!localEngine && !creatableVersion && !latestVersion && !downloading) ||
     hourlyCapReached ||
     batchRefused ||
     !dnsServerValid;
@@ -504,7 +518,7 @@ export function CreateProfileForm({
       start_urls: linesFromText(startPages),
       launch_hook: launchHook.trim() || null,
       ephemeral,
-      wayfern_config: systemChromium ? null : wayfernConfig,
+      wayfern_config: localEngine ? null : wayfernConfig,
     };
   };
 
@@ -603,12 +617,12 @@ export function CreateProfileForm({
     const isVpnSelection = selectedProxyId?.startsWith("vpn-") ?? false;
     onSubmit({
       label: name,
-      // One backend run for Chromium, batches and profiles from templates.
+      // One backend run for local engines, batches and profiles from templates.
       request:
-        systemChromium || many || appliedTemplate
+        localEngine || many || appliedTemplate
           ? {
               kind: "batch",
-              systemChromium,
+              localEngine,
               settings: formSettings(),
               name,
               count,
@@ -631,8 +645,8 @@ export function CreateProfileForm({
                 password: withPassword ? password : undefined,
               },
             },
-      version: !systemChromium && browserReady ? creatableVersion : undefined,
-      latestVersion: systemChromium ? undefined : latestVersion,
+      version: !localEngine && browserReady ? creatableVersion : undefined,
+      latestVersion: localEngine ? undefined : latestVersion,
       draft: { ...draft, profileName, destinationGroupId },
     });
     clearCreateDraft("profile");
@@ -729,7 +743,7 @@ export function CreateProfileForm({
   return (
     <>
       {active &&
-        !systemChromium &&
+        !localEngine &&
         actionsSlot &&
         createPortal(
           <TemplatePicker
@@ -780,7 +794,7 @@ export function CreateProfileForm({
           <span id={osLabelId} className="sr-only">
             {t("fingerprint.osLabel")}
           </span>
-          {!systemChromium && (
+          {!localEngine && (
             <Popover open={osPopoverOpen} onOpenChange={setOsPopoverOpen}>
               <PopoverTrigger asChild>
                 <button
@@ -857,7 +871,7 @@ export function CreateProfileForm({
               </PopoverContent>
             </Popover>
           )}
-          {!systemChromium &&
+          {!localEngine &&
             creatableVersion &&
             SCREEN_CHOICE_OS.includes(selectedOs) && (
               <ScreenPicker
@@ -1144,19 +1158,41 @@ export function CreateProfileForm({
         </motion.div>
 
         <div className="flex items-center gap-3 px-2">
-          <Label htmlFor="system-chromium" className="flex-1 cursor-pointer">
-            {t("createProfile.systemChromium")}
+          <Label htmlFor="profile-engine" className="flex-1">
+            {t("createProfile.engine")}
           </Label>
-          <AnimatedSwitch
-            id="system-chromium"
-            checked={systemChromium}
-            onCheckedChange={set.systemChromium}
-            aria-describedby={systemChromium ? "chromium-hint" : undefined}
-          />
+          <Select
+            value={engine}
+            onValueChange={(value) => {
+              const selected = profileEngines.find((item) => item === value);
+              if (selected) set.engine(selected);
+            }}
+          >
+            <SelectTrigger
+              id="profile-engine"
+              size="sm"
+              variant="soft"
+              aria-describedby={engineHint ? "engine-hint" : undefined}
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {profileEngines.map((item) => (
+                <SelectItem key={item} value={item} data-engine={item}>
+                  {item === "mochi-chromium"
+                    ? t("createProfile.persistent")
+                    : getBrowserDisplayName(item)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
-        {systemChromium && (
-          <p id="chromium-hint" className="px-2 text-xs text-muted-foreground">
-            {t("createProfile.chromiumHint")}
+        {engineHint && (
+          <p
+            id="engine-hint"
+            className="px-2 text-xs leading-relaxed text-muted-foreground"
+          >
+            {engineHint}
           </p>
         )}
 
@@ -1227,7 +1263,7 @@ export function CreateProfileForm({
           </motion.div>
         )}
 
-        {!systemChromium &&
+        {!localEngine &&
           (downloading ? (
             <motion.p role="status" className={STATUS_CLASS} {...reveal}>
               <LuLoaderCircle
@@ -1446,7 +1482,7 @@ export function CreateProfileForm({
                     {t("startPages.description")}
                   </p>
                 </div>
-                {!systemChromium && (
+                {!localEngine && (
                   <div className="space-y-4 pt-1">
                     {creatableVersion && (
                       <p className="text-xs text-muted-foreground">

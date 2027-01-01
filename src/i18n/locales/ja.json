@@ -526,7 +526,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "システムの Chromium を使用",
+    "engine": "ブラウザー",
+    "persistent": "Mochi · 固定",
+    "persistentHint": "サイトとプロファイルごとに Canvas と音声の読み取り値を固定する Chromium です。他の端末情報は見えます。書き出した画像と音声にわずかな差が出ることがあります。",
+    "braveHint": "Brave はサイトやセッションごとに保護の値を変えます。再起動後に同じプロファイルでも違って見えることがあります。",
     "chromiumHint": "Cookie とストレージはプロファイルごとに分かれます。サイトには実際のブラウザーと端末が表示されます。Wayfern のフィンガープリントは使えません。",
     "antiDetect": {
       "title": "アンチディテクトブラウザ",
@@ -2464,6 +2467,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "Brave をインストールするか、DONUT_BRAVE_PATH に実行ファイルのパスを指定してください。",
+    "systemBraveFailed": "Brave を起動できません。インストールを確認してください。",
+    "profileProtectionFailed": "固定保護を開始できません。Chromium でパッケージ化されていない拡張機能が許可され、Mochi がキャッシュに書き込めることを確認してください。",
     "systemChromiumMissing": "Chromium をインストールするか、DONUT_CHROMIUM_PATH に実行ファイルの絶対パスを設定してください。",
     "systemChromiumFailed": "Chromium を起動できません。インストールを確認して再試行してください。",
     "incorrectPassword": "パスワードが正しくありません",

@@ -1,54 +1,65 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { withApp } from "../lib/app.mjs";
+import { CdpClient, processCommandLine } from "../lib/cdp.mjs";
 import { stubCommand } from "../lib/stubs.mjs";
+
+async function createLocal(app, engine, count) {
+  await stubCommand(app, "is_geoip_database_available", true);
+  await stubCommand(app, "get_profile_creation_allowance", {
+    remaining: 0,
+    retry_after_secs: 900,
+  });
+  await app.session.command("POST", "/window/rect", {
+    width: 1280,
+    height: 900,
+  });
+  await app.clickSelector('[data-slot="new-button"]');
+  await app.waitFor(
+    () =>
+      app.execute(
+        `return !!document.querySelector('[data-slot="hourly-limit"]');`,
+      ),
+    {
+      description: "Wayfern creation is unavailable",
+    },
+  );
+  await app.fillSelector("#profile-name", "Local");
+  await app.clickSelector("#profile-engine");
+  await app.clickSelector(`[data-engine="${engine}"]`);
+  await app.waitFor(
+    () =>
+      app.execute(
+        `return !!document.querySelector('#engine-hint') && !document.querySelector('#profile-os');`,
+      ),
+    {
+      description: "local engine with no device selection",
+    },
+  );
+  if (count > 1) await app.fillSelector("#profile-count", String(count));
+  await app.clickSelector('[data-slot="profile-create-submit"]');
+  const list = () => app.invoke("list_browser_profiles");
+  await app.waitFor(async () => (await list()).length === count, {
+    description: `${count} separate ${engine} profiles`,
+  });
+  const profiles = await list();
+
+  for (const profile of profiles) {
+    assert.equal(profile.browser, engine);
+    assert.ok(!profile.wayfern_config);
+  }
+  return profiles;
+}
 
 test("six system Chromium profiles can run together and stop independently", async () => {
   await withApp(
     "chromium",
     async (app) => {
-      await stubCommand(app, "is_geoip_database_available", true);
-      await stubCommand(app, "get_profile_creation_allowance", {
-        remaining: 0,
-        retry_after_secs: 900,
-      });
-      await app.session.command("POST", "/window/rect", {
-        width: 1280,
-        height: 900,
-      });
-      await app.clickSelector('[data-slot="new-button"]');
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return !!document.querySelector('[data-slot="hourly-limit"]');`,
-          ),
-        {
-          description: "Wayfern creation is unavailable",
-        },
-      );
-      await app.fillSelector("#profile-name", "Local");
-      await app.clickSelector("#system-chromium");
-      await app.waitFor(
-        () =>
-          app.execute(
-            `return !!document.querySelector('#chromium-hint') && !document.querySelector('#profile-os');`,
-          ),
-        {
-          description: "stock Chromium with no device selection",
-        },
-      );
-      await app.fillSelector("#profile-count", "6");
-      await app.clickSelector('[data-slot="profile-create-submit"]');
+      const profiles = await createLocal(app, "system-chromium", 6);
       const list = () => app.invoke("list_browser_profiles");
-      await app.waitFor(async () => (await list()).length === 6, {
-        description: "six separate profiles",
-      });
-      const profiles = await list();
       const running = [];
       try {
         for (const profile of profiles) {
-          assert.equal(profile.browser, "system-chromium");
-          assert.ok(!profile.wayfern_config);
           let live;
           if (running.length === 5) {
             // The sixth launch goes through the same Run button a person uses.
@@ -97,6 +108,88 @@ test("six system Chromium profiles can run together and stop independently", asy
           await app.invoke("kill_browser_profile", { profile });
         }
       }
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+async function readInBrowser(app, id, expression) {
+  const profiles = await app.invoke("list_browser_profiles");
+  const profile = profiles.find((p) => p.id === id);
+  const launched = await app.invoke("launch_browser_profile", {
+    profile,
+    url: `${process.env.DONUT_E2E_FIXTURE_URL}/local-storage`,
+  });
+  let cdp;
+  try {
+    const port = processCommandLine(launched.process_id).match(
+      /--remote-debugging-port=(\d+)/,
+    )?.[1];
+    assert.ok(port);
+    cdp = await CdpClient.connect(Number(port));
+    await cdp.waitFor('location.pathname === "/local-storage"');
+    return await cdp.evaluate(expression);
+  } finally {
+    cdp?.close();
+    await app.invoke("kill_browser_profile", { profile: launched });
+    await app.waitFor(
+      async () =>
+        !(await app.invoke("check_browser_status", { profile: launched })),
+      { description: "browser stopped" },
+    );
+  }
+}
+
+test("Brave profiles launch the installed Brave browser", async () => {
+  await withApp(
+    "brave",
+    async (app) => {
+      const [profile] = await createLocal(app, "system-brave", 1);
+      assert.equal(
+        await readInBrowser(app, profile.id, "navigator.brave?.isBrave()"),
+        true,
+      );
+    },
+    { seedDownloadedBrowser: true },
+  );
+});
+
+// Solid input makes a missing or disabled extension fail the test. No hardware,
+// account or live browsing data enters these comparisons.
+const readings = `(async () => {
+  const c = document.createElement("canvas");
+  c.width = c.height = 16;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#2468ac";
+  ctx.fillRect(0,0,16,16);
+  const raw = Array.from(ctx.getImageData(0,0,16,16).data).filter((_, i) => i % 4 === 0);
+  const url = c.toDataURL();
+  const blob = await new Promise(resolve => c.toBlob(resolve));
+  const data = Array.from(new Uint8Array(await blob.arrayBuffer()));
+  const ac = new OfflineAudioContext(1,128,44100);
+  const src = ac.createConstantSource();
+  src.offset.value = 0.5;
+  src.connect(ac.destination);
+  src.start();
+  const result = await ac.startRendering();
+  const samples = Array.from(result.getChannelData(0));
+  return {raw, url, data, samples};
+})()`;
+
+test("Mochi preserves protected readings across restarts and separates profiles", async () => {
+  await withApp(
+    "persistent",
+    async (app) => {
+      const [a, b] = await createLocal(app, "mochi-chromium", 2);
+      const first = await readInBrowser(app, a.id, readings);
+      const second = await readInBrowser(app, b.id, readings);
+      for (const sample of [first, second]) {
+        assert.deepEqual(new Set(sample.raw), new Set([36, 37]));
+        assert.ok(new Set(sample.samples).size > 1);
+      }
+      for (const key of Object.keys(first))
+        assert.notDeepEqual(first[key], second[key], key);
+      assert.deepEqual(await readInBrowser(app, a.id, readings), first);
     },
     { seedDownloadedBrowser: true },
   );

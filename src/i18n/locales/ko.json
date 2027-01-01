@@ -526,7 +526,10 @@
     }
   },
   "createProfile": {
-    "systemChromium": "시스템 Chromium 사용",
+    "engine": "브라우저",
+    "persistent": "Mochi · 고정",
+    "persistentHint": "사이트와 프로필마다 캔버스 및 오디오 측정값을 고정하는 Chromium입니다. 다른 기기 정보는 표시됩니다. 내보낸 이미지와 오디오가 약간 달라질 수 있습니다.",
+    "braveHint": "Brave는 사이트와 세션마다 보호 값을 변경합니다. 다시 시작하면 같은 프로필도 다르게 보일 수 있습니다.",
     "chromiumHint": "프로필마다 쿠키와 저장 공간이 분리됩니다. 사이트에는 실제 브라우저와 기기가 표시됩니다. Wayfern 지문은 사용할 수 없습니다.",
     "antiDetect": {
       "title": "안티디텍트 브라우저",
@@ -2464,6 +2467,9 @@
     }
   },
   "backendErrors": {
+    "systemBraveMissing": "Brave를 설치하거나 DONUT_BRAVE_PATH에 실행 파일 경로를 지정하세요.",
+    "systemBraveFailed": "Brave를 시작할 수 없습니다. 설치를 확인하세요.",
+    "profileProtectionFailed": "고정 보호를 시작할 수 없습니다. Chromium이 압축 해제된 확장 프로그램을 허용하고 Mochi가 캐시에 쓸 수 있는지 확인하세요.",
     "systemChromiumMissing": "Chromium을 설치하거나 DONUT_CHROMIUM_PATH에 실행 파일의 절대 경로를 지정하세요.",
     "systemChromiumFailed": "Chromium을 시작할 수 없습니다. 설치 상태를 확인하고 다시 시도하세요.",
     "incorrectPassword": "잘못된 비밀번호",

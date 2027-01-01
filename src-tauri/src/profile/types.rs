@@ -155,13 +155,13 @@ pub fn is_host_os(value: &str) -> bool {
 }
 
 impl BrowserProfile {
-  pub fn is_system_chromium(&self) -> bool {
-    self.browser == crate::browser::SYSTEM_CHROMIUM
+  pub fn local_engine(&self) -> Option<crate::browser::LocalEngine> {
+    crate::browser::LocalEngine::from_key(&self.browser)
   }
 
-  /// The two local engines share a process registry and CDP lifecycle.
+  /// The Chromium engines share a process registry and CDP lifecycle.
   pub fn uses_chromium_runner(&self) -> bool {
-    self.browser == "wayfern" || self.is_system_chromium()
+    self.browser == "wayfern" || self.local_engine().is_some()
   }
 
   /// Get the path to the profile data directory (profiles/{uuid}/profile)

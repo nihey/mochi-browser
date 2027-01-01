@@ -3339,9 +3339,10 @@ impl WayfernManager {
     kind: LaunchKind,
     exit_ip: Option<&str>,
   ) -> Result<WayfernLaunchResult, Box<dyn std::error::Error + Send + Sync>> {
-    if profile.is_system_chromium() {
+    if let Some(engine) = profile.local_engine() {
       return self
         .launch_system_chromium(
+          engine,
           profile,
           profile_path,
           url,

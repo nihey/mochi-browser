@@ -444,9 +444,9 @@ impl BrowserRunner {
   ) -> Result<BrowserProfile, Box<dyn std::error::Error + Send + Sync>> {
     if profile.uses_chromium_runner() {
       let launch_started = std::time::Instant::now();
-      let system_chromium = profile.is_system_chromium();
-      let profile = if system_chromium {
-        crate::wayfern_manager::system_chromium::executable()?;
+      let local_engine = profile.local_engine();
+      let profile = if let Some(engine) = local_engine {
+        crate::wayfern_manager::system_chromium::executable(engine)?;
         profile
       } else {
         &crate::wayfern_manager::on_supported_version(&app_handle, profile).await?
@@ -578,7 +578,7 @@ impl BrowserRunner {
       }
 
       // Before the gate, so it checks the location the launch uses.
-      let resolved_profile = if system_chromium {
+      let resolved_profile = if local_engine.is_some() {
         None
       } else {
         crate::fingerprint_consistency::resolve_location_for_launch(
@@ -629,7 +629,7 @@ impl BrowserRunner {
       // address. The gate of a launch from the app has measured it already;
       // a launch from the API, MCP or a run measures it here, alongside the
       // proxy start and the fingerprint, so every launch starts alike.
-      let exit_ip = (!system_chromium
+      let exit_ip = (local_engine.is_none()
         && crate::wayfern_manager::WebRtcMode::from_config(&wayfern_config)
           != crate::wayfern_manager::WebRtcMode::Block)
         .then(|| {
@@ -712,7 +712,7 @@ impl BrowserRunner {
       let randomize_requested = wayfern_config.randomize_fingerprint_on_launch == Some(true);
       let needs_device = crate::wayfern_identity_storage::stored_shape(&wayfern_config)
         == crate::wayfern_identity_storage::StoredShape::Empty;
-      let fingerprint_generated = !system_chromium && (randomize_requested || needs_device);
+      let fingerprint_generated = local_engine.is_none() && (randomize_requested || needs_device);
       if fingerprint_generated {
         // Create a config copy without the existing fingerprint to force generation of a new one
         let mut config_for_generation = wayfern_config.clone();
@@ -874,7 +874,7 @@ impl BrowserRunner {
 
       // An automation run has no person who reads, and its client sees every
       // target of the browser.
-      if !system_chromium && kind == crate::wayfern_manager::LaunchKind::Interactive {
+      if local_engine.is_none() && kind == crate::wayfern_manager::LaunchKind::Interactive {
         extension_paths.extend(crate::translation::launch_extension(&profile.id));
       }
 
@@ -911,7 +911,7 @@ impl BrowserRunner {
       let refused_for_plan = launched
         .as_ref()
         .is_err_and(|e| e.to_string().contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\""));
-      if !system_chromium
+      if local_engine.is_none()
         && refused_for_plan
         && crate::cloud_auth::CLOUD_AUTH
           .wayfern_token_after_refusal(None)

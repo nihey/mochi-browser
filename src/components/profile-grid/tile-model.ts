@@ -20,6 +20,7 @@ import {
   getBrowserDisplayName,
   getOSDisplayName,
   isCrossOsProfile,
+  localEngineLabel,
 } from "@/lib/browser-utils";
 import { dnsBlocklistLabelKey } from "@/lib/dns-blocklist-levels";
 import {
@@ -79,7 +80,7 @@ export interface TileModel {
   state: TileState;
   name: string;
   isPinned: boolean;
-  isSystemChromium: boolean;
+  engineLabel: string | null;
   /** Launch is possible right now. */
   canLaunch: boolean;
   /** Its browser window is on this computer. */
@@ -383,7 +384,7 @@ export function tileModel(
     state,
     name: getBrowserDisplayName(profile.name),
     isPinned: meta.pinned.has(profile.id),
-    isSystemChromium: profile.browser === "system-chromium",
+    engineLabel: localEngineLabel(profile.browser),
     canLaunch: runtime.canLaunch,
     hasWindow: hasLocalWindow(profile, meta),
     hasPassword: Boolean(profile.password_protected),

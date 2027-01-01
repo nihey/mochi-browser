@@ -29,9 +29,10 @@ The user is dirtycslothg. Address them as dirtycslothg.
 
 - `origin` is the Mochi fork. Use `./scripts/check-donut-updates.sh` for a preview of Donut main and follow the README to merge reviewed upstream changes. Keep the original Git history.
 - Keep the `com.donutbrowser` identifier, executable name and release data directory stable. They preserve existing profiles, vault access and single-instance behavior. Application updates come from `nihey/mochi-browser` only.
-- `system-chromium` is an explicit local profile choice in the New dialog. It uses the existing `bulk_create_profiles` command even for one profile. Leave the default, templates and external clients on Wayfern. A launch refusal never changes engines.
-- `wayfern_manager/system_chromium.rs` locates stock Chromium from this machine, optionally via `DONUT_CHROMIUM_PATH`. Never resolve executables from profile data. Both engines share the profile directory rules, network workers, CDP registry and shutdown path. Chromium has no Wayfern identity or launch token.
-- For changes here run `node e2e/run.mjs --suite=chromium` with Chromium installed. This native suite requires no Wayfern credentials. Keep the Wayfern and network suites for their respective paths.
+- `system-chromium`, `system-brave` and `mochi-chromium` are explicit choices in New → Profile → Browser. Pass `localEngine` to `bulk_create_profiles` even for one local profile. Keep existing profiles, the Wayfern default, templates and external clients unchanged. Never switch engines on failure.
+- `wayfern_manager/system_chromium.rs` resolves local executables from the machine or `DONUT_CHROMIUM_PATH` and `DONUT_BRAVE_PATH`. Never take executable paths from profile data. The engines share the profile directory rules, network workers, CDP registry and shutdown path.
+- Only `mochi-chromium` loads the bundled `src-tauri/mochi-protection/` scripts. Its versioned seed in `system_chromium/protection.rs` must survive restarts, cache replacement and profile renames. Keep it local, partition readings by top-level origin, and verify the extension on the initial blank tab before navigating.
+- For changes here run `node e2e/run.mjs --suite=chromium` with Chromium and Brave installed. This native suite requires no Wayfern credentials. Keep the Wayfern and network suites for their respective paths.
 
 ## Repository Structure
 

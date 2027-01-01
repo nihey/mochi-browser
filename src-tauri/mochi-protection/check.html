@@ -1,0 +1,23 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Mochi protection check</title>
+<script>
+  // Only report whether a solid image and constant audio signal were dithered.
+  (async () => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.fillRect(0, 0, 16, 16);
+    const pixels = ctx.getImageData(0, 0, 16, 16).data;
+    if (!pixels.some((byte, i) => i % 4 === 0 && byte === 1)) return false;
+
+    const audio = new OfflineAudioContext(1, 128, 44100);
+    const tone = audio.createConstantSource();
+    tone.offset.value = 0.5;
+    tone.connect(audio.destination);
+    tone.start();
+    const buffer = await audio.startRendering();
+    return new Set(buffer.getChannelData(0)).size > 1;
+  })().then(
+    (ready) => parent.postMessage(ready, "*"),
+    () => parent.postMessage(false, "*"),
+  );
+</script>
