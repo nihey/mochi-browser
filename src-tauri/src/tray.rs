@@ -51,7 +51,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
   let (show, quit, running, pinned, recent, stop_all, stop, show_window, open_details) =
     match code.as_str() {
       "de" => (
-        "Donut Browser anzeigen",
+        "Mochi Browser anzeigen",
         "Beenden",
         "Laufend",
         "Angeheftet",
@@ -62,7 +62,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Details öffnen",
       ),
       "es" => (
-        "Mostrar Donut Browser",
+        "Mostrar Mochi Browser",
         "Salir",
         "En ejecución",
         "Fijados",
@@ -73,7 +73,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Abrir detalles",
       ),
       "fr" => (
-        "Afficher Donut Browser",
+        "Afficher Mochi Browser",
         "Quitter",
         "En cours",
         "Épinglés",
@@ -84,7 +84,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Ouvrir les détails",
       ),
       "ja" => (
-        "Donut Browser を表示",
+        "Mochi Browser を表示",
         "終了",
         "実行中",
         "ピン留め",
@@ -95,7 +95,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "詳細を開く",
       ),
       "ko" => (
-        "Donut Browser 표시",
+        "Mochi Browser 표시",
         "종료",
         "실행 중",
         "고정됨",
@@ -106,7 +106,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "세부 정보 열기",
       ),
       "pt" => (
-        "Mostrar Donut Browser",
+        "Mostrar Mochi Browser",
         "Sair",
         "Em execução",
         "Fixados",
@@ -117,7 +117,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Abrir detalhes",
       ),
       "ru" => (
-        "Показать Donut Browser",
+        "Показать Mochi Browser",
         "Выход",
         "Запущенные",
         "Закреплённые",
@@ -128,7 +128,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Открыть сведения",
       ),
       "tr" => (
-        "Donut Browser'ı Göster",
+        "Mochi Browser'ı Göster",
         "Çık",
         "Çalışanlar",
         "Sabitlenenler",
@@ -139,7 +139,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Ayrıntıları aç",
       ),
       "vi" => (
-        "Hiển thị Donut Browser",
+        "Hiển thị Mochi Browser",
         "Thoát",
         "Đang chạy",
         "Đã ghim",
@@ -150,7 +150,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "Mở chi tiết",
       ),
       "zh" => (
-        "显示 Donut Browser",
+        "显示 Mochi Browser",
         "退出",
         "运行中",
         "已置顶",
@@ -161,7 +161,7 @@ pub(crate) fn labels_for(language: &str) -> Labels {
         "打开详情",
       ),
       _ => (
-        "Show Donut Browser",
+        "Show Mochi Browser",
         "Quit",
         "Running",
         "Pinned",
@@ -520,14 +520,14 @@ pub(crate) fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
 
   TrayIconBuilder::with_id("main")
     .icon_templated(tray_image)
-    .tooltip("Donut Browser")
+    .tooltip("Mochi Browser")
     .menu(&menu)
     .show_menu_on_left_click(false)
     .on_menu_event(|app_handle, event| on_menu_event(app_handle, event.id().as_ref()))
     .on_tray_icon_event(|tray, event| {
       // Click events are not delivered on Linux (AppIndicator/SNI only drives
       // the menu), so left-click-to-restore is macOS/Windows only — Linux users
-      // restore via the "Show Donut Browser" menu item.
+      // restore via the "Show Mochi Browser" menu item.
       if let TrayIconEvent::Click {
         button: MouseButton::Left,
         button_state: MouseButtonState::Up,

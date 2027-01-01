@@ -4252,6 +4252,9 @@ test("REST browser automation requests hit the shared automation rate limit", as
 });
 
 test("offline cloud, update, team-lock, trial, and synchronizer contracts are deterministic", async () => {
+  // This offline test checks the value returned by the E2E build. A local
+  // fixture keeps the update checks independent of a Wayfern test account.
+  const fixtureToken = randomUUID();
   await withApp(
     "integrations-contracts",
     async (app) => {
@@ -4358,7 +4361,7 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
         answers: (token) =>
           assert.equal(
             String(token),
-            process.env.WAYFERN_TEST_TOKEN,
+            fixtureToken,
             "the command must return the token it was given, not a different value",
           ),
       });
@@ -4772,7 +4775,10 @@ test("offline cloud, update, team-lock, trial, and synchronizer contracts are de
       await app.invoke("cloud_logout");
       assert.equal(await app.invoke("cloud_get_user"), null);
     },
-    { wayfernTermsAccepted: false },
+    {
+      wayfernTermsAccepted: false,
+      extraEnv: { WAYFERN_TEST_TOKEN: fixtureToken },
+    },
   );
 });
 

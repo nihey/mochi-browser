@@ -61,6 +61,10 @@ pub enum BrowserType {
   Wayfern,
 }
 
+// System browsers have no entry in the download catalog. Use a distinct
+// profile key so older profiles never change engines on an update.
+pub const SYSTEM_CHROMIUM: &str = "system-chromium";
+
 impl BrowserType {
   pub fn as_str(&self) -> &'static str {
     match self {

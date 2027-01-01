@@ -117,12 +117,12 @@
       "title": "Standardbrowser",
       "setAsDefault": "Als Standardbrowser festlegen",
       "description": "Weblinks werden in Donut geöffnet, und Sie wählen jeweils das Profil.",
-      "setSuccess": "Donut Browser ist jetzt Ihr Standardbrowser",
+      "setSuccess": "Mochi Browser ist jetzt Ihr Standardbrowser",
       "setFailed": "Der Standardbrowser konnte nicht festgelegt werden",
       "finishInSystemSettings": "In den Windows-Einstellungen abschließen",
-      "finishInSystemSettingsDescription": "Die Windows-Einstellungen sind geöffnet. Wählen Sie unter „Webbrowser“ Donut Browser aus.",
-      "isDefault": "Donut Browser ist Ihr Standardbrowser",
-      "notDefault": "Donut Browser ist nicht Ihr Standardbrowser"
+      "finishInSystemSettingsDescription": "Die Windows-Einstellungen sind geöffnet. Wählen Sie unter „Webbrowser“ Mochi Browser aus.",
+      "isDefault": "Mochi Browser ist Ihr Standardbrowser",
+      "notDefault": "Mochi Browser ist nicht Ihr Standardbrowser"
     },
     "permissions": {
       "title": "Systemberechtigungen",
@@ -301,7 +301,7 @@
     "searchPlaceholder": "Profile durchsuchen...",
     "clearSearch": "Suche leeren",
     "newProfile": "Neu",
-    "donutLogo": "Logo von Donut Browser",
+    "donutLogo": "Logo von Mochi Browser",
     "scrollGroupsLeft": "Gruppen nach links scrollen",
     "scrollGroupsRight": "Gruppen nach rechts scrollen",
     "allGroups": "Alle Gruppen"
@@ -526,6 +526,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "Chromium des Systems verwenden",
+    "chromiumHint": "Jedes Profil hat eigene Cookies und einen eigenen Speicher. Websites sehen den tatsächlichen Browser und das Gerät. Wayfern-Fingerabdrücke sind nicht verfügbar.",
     "antiDetect": {
       "title": "Anti-Detect-Browser",
       "description": "Wählen Sie einen Browser mit Anti-Detection-Funktionen"
@@ -2195,15 +2197,15 @@
   "permissionDialog": {
     "titleMicrophone": "Mikrofonzugriff erforderlich",
     "titleCamera": "Kamerazugriff erforderlich",
-    "descMicrophone": "Donut Browser benötigt Ihr Mikrofon, damit Websites in Ihren Profilen es verwenden können. Jede Website fragt Sie trotzdem zuerst.",
-    "descCamera": "Donut Browser benötigt Ihre Kamera, damit Websites in Ihren Profilen sie verwenden können. Jede Website fragt Sie trotzdem zuerst.",
-    "notGrantedMicrophone": "Donut Browser kann Ihr Mikrofon noch nicht verwenden. Klicken Sie unten auf die Schaltfläche, um es zu erlauben.",
-    "notGrantedCamera": "Donut Browser kann Ihre Kamera noch nicht verwenden. Klicken Sie unten auf die Schaltfläche, um es zu erlauben.",
+    "descMicrophone": "Mochi Browser benötigt Ihr Mikrofon, damit Websites in Ihren Profilen es verwenden können. Jede Website fragt Sie trotzdem zuerst.",
+    "descCamera": "Mochi Browser benötigt Ihre Kamera, damit Websites in Ihren Profilen sie verwenden können. Jede Website fragt Sie trotzdem zuerst.",
+    "notGrantedMicrophone": "Mochi Browser kann Ihr Mikrofon noch nicht verwenden. Klicken Sie unten auf die Schaltfläche, um es zu erlauben.",
+    "notGrantedCamera": "Mochi Browser kann Ihre Kamera noch nicht verwenden. Klicken Sie unten auf die Schaltfläche, um es zu erlauben.",
     "cancelButton": "Abbrechen",
     "grantAccessButton": "Zugriff erteilen",
     "requestFailed": "Die Berechtigung konnte nicht angefordert werden",
-    "stillNotGrantedMicrophone": "Donut Browser kann Ihr Mikrofon immer noch nicht verwenden. Aktivieren Sie es unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon.",
-    "stillNotGrantedCamera": "Donut Browser kann Ihre Kamera immer noch nicht verwenden. Aktivieren Sie sie unter Systemeinstellungen → Datenschutz & Sicherheit → Kamera.",
+    "stillNotGrantedMicrophone": "Mochi Browser kann Ihr Mikrofon immer noch nicht verwenden. Aktivieren Sie es unter Systemeinstellungen → Datenschutz & Sicherheit → Mikrofon.",
+    "stillNotGrantedCamera": "Mochi Browser kann Ihre Kamera immer noch nicht verwenden. Aktivieren Sie sie unter Systemeinstellungen → Datenschutz & Sicherheit → Kamera.",
     "grantedToastMicrophone": "Mikrofonzugriff erteilt",
     "grantedToastCamera": "Kamerazugriff erteilt"
   },
@@ -2372,7 +2374,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Donut Browser konnte nicht aktualisiert werden",
+      "updateFailed": "Mochi Browser konnte nicht aktualisiert werden",
       "restartFailed": "Neustart fehlgeschlagen",
       "updateReady": "Update bereit, zum Anwenden neu starten",
       "manualDownloadRequired": "Manueller Download erforderlich",
@@ -2462,6 +2464,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Installiere Chromium oder gib den absoluten Pfad zur ausführbaren Datei in DONUT_CHROMIUM_PATH an.",
+    "systemChromiumFailed": "Chromium konnte nicht gestartet werden. Prüfe die Installation und versuche es erneut.",
     "incorrectPassword": "Falsches Passwort",
     "lockedOut": "Zu viele Fehlversuche. Versuchen Sie es in {{duration}} erneut.",
     "lockedOutDuration": {
@@ -2531,12 +2535,12 @@
     "dnsRulesSaveFailed": "Die DNS-Regeln konnten nicht gespeichert werden.",
     "dnsRulesExportFailed": "Die DNS-Regeln konnten nicht exportiert werden.",
     "fingerprintMatchFailed": "Der Fingerprint konnte nicht an den Proxy angepasst werden.",
-    "proxySidecarVersionMismatch": "Einige Dateien von Donut Browser stammen aus verschiedenen Versionen. Installieren Sie das neueste Update erneut. Ihre Profile sind nicht betroffen.",
+    "proxySidecarVersionMismatch": "Einige Dateien von Mochi Browser stammen aus verschiedenen Versionen. Installieren Sie das neueste Update erneut. Ihre Profile sind nicht betroffen.",
     "proxySidecarNotResponding": "Der Donut-Proxy-Helfer (donut-proxy) wurde nicht innerhalb von {{seconds}} Sekunden fertig. Möglicherweise blockiert ihn Ihr Virenschutz. Erlauben Sie dort donut-proxy und versuchen Sie es erneut.",
     "wayfernNotResponding": "Wayfern wurde gestartet, hat aber nicht innerhalb von {{seconds}} Sekunden geantwortet. Möglicherweise blockiert Ihr Virenschutz es, oder es konnte sein Fenster nicht öffnen. Erlauben Sie Wayfern in Ihrem Virenschutz und versuchen Sie es erneut.",
     "updateProfilesRunning": "Stoppen Sie alle laufenden Profile, bevor Sie das Update installieren.",
-    "updatePreparationFailed": "Donut Browser konnte einen Netzwerkprozess im Hintergrund nicht sicher beenden. Starten Sie Ihren Computer neu und versuchen Sie das Update dann erneut.",
-    "portableUpdateFailed": "Donut Browser konnte seine Dateien im portablen Ordner nicht ersetzen und behält die aktuelle Version. Schließen Sie Programme, die Dateien in diesem Ordner verwenden, und starten Sie dann noch einmal neu.",
+    "updatePreparationFailed": "Mochi Browser konnte einen Netzwerkprozess im Hintergrund nicht sicher beenden. Starten Sie Ihren Computer neu und versuchen Sie das Update dann erneut.",
+    "portableUpdateFailed": "Mochi Browser konnte seine Dateien im portablen Ordner nicht ersetzen und behält die aktuelle Version. Schließen Sie Programme, die Dateien in diesem Ordner verwenden, und starten Sie dann noch einmal neu.",
     "wayfernTermsRequired": "Akzeptieren Sie die Nutzungsbedingungen von Wayfern, um Wayfern zu verwenden.",
     "apiPortUnavailable": "Der API-Server konnte keinen freien Port finden.",
     "localApiRequestGone": "Das Programm wartet nicht mehr auf eine Antwort. Lassen Sie es noch einmal fragen.",
@@ -2951,7 +2955,7 @@
       "importProfileHint": "Profile aus einem anderen Tool übernehmen",
       "keyboardShortcuts": "Tastenkürzel",
       "keyboardShortcutsHint": "Alle Tastenkürzel anzeigen",
-      "about": "Über Donut Browser",
+      "about": "Über Mochi Browser",
       "aboutHint": "Version und App-Informationen",
       "trash": "Papierkorb",
       "trashHint": "Gelöschte Profile wiederherstellen",
@@ -3122,7 +3126,7 @@
       "stopProfile": "{{name}} stoppen",
       "profileInfo": "Info: {{name}}",
       "createProfile": "Profil erstellen",
-      "about": "Über Donut Browser",
+      "about": "Über Mochi Browser",
       "agentChat": "Neuer Agent-Chat",
       "showWindow": "Fenster von {{name}} anzeigen",
       "sortIntoGroups": "In Gruppen sortieren"
@@ -3238,13 +3242,13 @@
     "tilesReset": "Normale Kacheln (Raster)"
   },
   "closeConfirm": {
-    "title": "Donut Browser schließen?",
+    "title": "Mochi Browser schließen?",
     "description": "Donut im Infobereich weiterlaufen lassen oder beenden?",
     "minimize": "In den Infobereich minimieren",
     "quit": "Beenden"
   },
   "tray": {
-    "show": "Donut Browser anzeigen",
+    "show": "Mochi Browser anzeigen",
     "quit": "Beenden"
   },
   "onboarding": {
@@ -3254,7 +3258,7 @@
     }
   },
   "welcome": {
-    "title": "Willkommen bei Donut Browser",
+    "title": "Willkommen bei Mochi Browser",
     "tagline": "Jedes Profil hat einen eigenen Fingerprint, eigene Cookies und einen eigenen Proxy.",
     "skip": "Überspringen",
     "next": "Weiter",
@@ -5590,7 +5594,7 @@
     "waiting": "Wartet auf Sie: {{count}}",
     "syncStopped": "Synchronisierung angehalten",
     "browserQuit": "Ein Browser wurde kurz nach dem Start beendet",
-    "logoLabel": "Logo von Donut Browser: {{what}}"
+    "logoLabel": "Logo von Mochi Browser: {{what}}"
   },
   "teamRequests": {
     "ask": "Profil anfragen",

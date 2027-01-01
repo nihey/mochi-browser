@@ -140,6 +140,11 @@ export function NameCell({
           text={name}
           className="text-left leading-none font-medium"
         />
+        {profile.browser === "system-chromium" && (
+          <span className="shrink-0 text-xs text-muted-foreground">
+            {meta.t("extensions.compatibility.chromium")}
+          </span>
+        )}
         {meta.pinned.has(profile.id) && (
           <LuPin
             data-slot="profile-pinned"

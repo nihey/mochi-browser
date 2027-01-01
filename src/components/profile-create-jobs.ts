@@ -42,6 +42,7 @@ export type ProfileCreateRequest =
   | { kind: "one"; profile: NewProfileInput }
   | {
       kind: "batch";
+      systemChromium?: boolean;
       settings: TemplateSettings;
       name: string;
       count: number;
@@ -330,6 +331,7 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
         settings,
         name,
         count,
+        systemChromium: request.systemChromium,
       });
       const [first] = result.created;
       if (count === 1 && first && password) {
@@ -467,7 +469,10 @@ export function useProfileCreateJobs(onReopen: (kind: CreateKind) => void) {
       },
     };
     if (request.latestVersion) latestRef.current = request.latestVersion;
-    if (request.version) {
+    if (
+      request.version ||
+      (request.request.kind === "batch" && request.request.systemChromium)
+    ) {
       enqueue(job);
       return;
     }

@@ -62,7 +62,7 @@ const SOURCE_URLS: Record<string, string> = {
 };
 
 const WEBSITE_URL = "https://donutbrowser.com";
-const REPOSITORY_URL = "https://github.com/donutbrowser/donutbrowser";
+const REPOSITORY_URL = "https://github.com/nihey/mochi-browser";
 const RELEASES_URL = `${REPOSITORY_URL}/releases`;
 /** A check older than this runs again when About opens. */
 const CHECK_TTL_MS = 10 * 60 * 1000;
@@ -202,7 +202,7 @@ export function AboutDialog({
   const details = useMemo(() => {
     if (!systemInfo || !build) return "";
     return [
-      `Donut Browser ${systemInfo.app_version}`,
+      `Mochi Browser ${systemInfo.app_version}`,
       `Channel: ${build.channel}`,
       `System: ${systemInfo.os} ${systemInfo.arch}`,
       `Wayfern: ${wayfernVersions?.length ? wayfernVersions.join(", ") : "none"}`,
@@ -377,7 +377,7 @@ export function AboutDialog({
                 </button>
                 <div className="min-w-0 flex-1 pt-0.5">
                   <DialogTitle className="text-lg leading-tight">
-                    Donut Browser
+                    Mochi Browser
                   </DialogTitle>
                   <p
                     data-slot="about-build"

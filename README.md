@@ -1,3 +1,83 @@
+# Mochi Browser
+
+Mochi Browser is a public [Donut Browser](https://github.com/donutbrowser/donutbrowser) fork under [AGPL-3.0](LICENSE). Modified on January 1, 2027 to add local profiles for stock Chromium.
+
+## Run more than five profiles
+
+1. Install Chromium on your computer.
+2. In **New → Profile**, turn on **Use system Chromium**. Enter a name and choose how many profiles to create.
+3. Select the profiles and click **Run**. You can open more than five together. The bulk launch setting controls how many start in parallel. Each stays open until you close it.
+
+Each Chromium profile has its own cookies, history, and storage. Sites see your computer's actual browser and device. Wayfern fingerprints, its cross-OS identities, and Wayfern-only tools are unavailable in this mode.
+
+**Existing Donut profiles stay on Wayfern.** Its own limits still apply. Mochi never changes a profile's engine after a failed launch. To add another window while five Wayfern profiles are running, create a new Chromium profile.
+
+## Install
+
+Use Node 26, the pnpm version in `package.json`, stable Rust, and the [desktop build dependencies](CONTRIBUTING.md#manual-setup).
+
+```sh
+git clone https://github.com/nihey/mochi-browser.git
+cd mochi-browser
+pnpm install --frozen-lockfile
+STABLE_RELEASE=1 pnpm tauri build --no-bundle
+```
+
+Run `src-tauri/target/release/donutbrowser` (on Windows, `donutbrowser.exe`). Keep the matching `donut-proxy` and `xray` executables alongside it. The app checks this fork for app releases. The Donut website's installers install upstream Donut.
+
+Mochi looks for Chromium in the standard application locations on Linux, macOS, and Windows. To select another installation, set `DONUT_CHROMIUM_PATH` to the absolute path of the Chromium executable in the environment that starts Mochi.
+
+### Switching from Donut
+
+Quit Donut and back up the profile directory before starting Mochi. Release builds use the same application ID and data directory as Donut. On Linux the default is `~/.local/share/DonutBrowser`. Only run one manager at a time. Keep the original installer or binary for rollback. Upstream Donut cannot launch profiles created with the new Chromium option.
+
+### Test the Chromium flow
+
+With Chromium installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six profiles, and checks that closing one leaves the others running. Linux requires Xvfb. No Wayfern test account is needed.
+
+## Updating from Donut
+
+Keep `origin` pointed at `nihey/mochi-browser`. Run the following from Mochi's `main` branch with Git 2.38 or newer.
+
+```sh
+git pull --ff-only origin main
+./scripts/check-donut-updates.sh
+```
+
+The script fetches Donut's `main`, lists incoming commits, and checks for conflicts against committed code. It works on a fresh clone and uses the `upstream` remote when configured. To keep that remote for other Git commands, run `git remote add upstream https://github.com/donutbrowser/donutbrowser.git` once if it is missing.
+
+When your working tree is clean, use the printed merge command to stage the reviewed commit. If the preview reports conflicts, inspect them first. To resolve them manually, run `git merge --no-ff --no-commit FETCH_HEAD` immediately after the check, resolve the files and stage them. Use `git merge --abort` to cancel a merge in progress. Preserve Mochi's Chromium choice, existing data paths and update source.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm format && pnpm lint && pnpm test
+node e2e/run.mjs --suite=chromium
+git diff --cached --stat
+```
+
+Review the staged changes and run any other affected suites in [AGENTS.md](AGENTS.md). Once the checks pass, publish to the fork.
+
+```sh
+git commit -m "Merge Donut main into Mochi Browser"
+git push origin main
+```
+
+Rebuild following [Install](#install) to use the new version. A source merge leaves installed binaries and browser profiles unchanged.
+
+For an existing Linux launcher that uses `~/.local/share/mochi-browser`, quit Mochi and close its profiles before replacing the binaries. From the repository root after a successful build, run the following.
+
+```sh
+release=src-tauri/target/release
+app="$HOME/.local/share/mochi-browser"
+install -m 755 "$release/donutbrowser" "$release/donut-proxy" "$release/xray" "$app/"
+install -m 644 LICENSE "$release/licenses/Xray-core-LICENSE.txt" "$app/licenses/"
+```
+
+<details>
+<summary>Original Donut Browser documentation and credits</summary>
+
+**The installers in this section install upstream Donut.** For Mochi, use the [build instructions above](#install).
+
 <div align="center">
   <img src="assets/logo.png" alt="Donut Browser logo" width="120">
   <h1>Donut Browser</h1>
@@ -255,3 +335,5 @@ For urgent questions or security vulnerability reports, email [contact@donutbrow
 ## License
 
 This project is licensed under the AGPL-3.0 License. See the [LICENSE](LICENSE) file for details.
+
+</details>

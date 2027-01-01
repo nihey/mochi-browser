@@ -39,7 +39,7 @@ The updater automatically detects how the application was installed:
 
 ## Update Process
 
-1. **Check**: Fetches releases from GitHub and from Donut's copy on donutbrowser.com, every hour
+1. **Check**: Checks the Mochi Browser repository on GitHub every hour
 2. **Filter**: Filters releases based on build type (stable vs nightly)
 3. **Compare**: Compares versions using semantic versioning or commit hashes
 4. **Download**: Downloads appropriate asset with progress tracking
@@ -115,11 +115,10 @@ fn null_as_empty<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<St
 }
 
 /// GitHub's API for this repository.
-const GITHUB_REPO_API: &str = "https://api.github.com/repos/donutbrowser/donutbrowser";
-/// Donut's copy of the newest stable and nightly releases, which the cloud
-/// reads from GitHub with a token. It still answers when GitHub refuses an
-/// address that many installs share (60 unauthenticated requests an hour).
-const DONUT_RELEASES_URL: &str = "https://api.donutbrowser.com/api/app-releases";
+const GITHUB_REPO_API: &str = "https://api.github.com/repos/nihey/mochi-browser";
+/// An upstream release would replace Mochi with Donut. Only use the fork's
+/// own release feed, including when GitHub is unavailable.
+const RELEASE_MIRROR: Option<&str> = None;
 /// One release list is small; a source slower than this is skipped.
 const SOURCE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 /// How long after a check the next one runs.
@@ -346,7 +345,7 @@ impl AppAutoUpdater {
     }
 
     let release_page_url = format!(
-      "https://github.com/donutbrowser/donutbrowser/releases/tag/{}",
+      "https://github.com/nihey/mochi-browser/releases/tag/{}",
       latest_release.tag_name
     );
 
@@ -438,20 +437,21 @@ impl AppAutoUpdater {
     }
   }
 
-  /// The releases of this build's channel from every source that answers,
-  /// newest first: GitHub and Donut's copy, asked at the same time. Fails
-  /// only when neither answers.
+  /// Consult a mirror only if one is configured for this fork.
   async fn fetch_app_releases(
     &self,
     nightly: bool,
   ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
-    let (github, donut) = tokio::join!(
+    let Some(mirror_url) = RELEASE_MIRROR else {
+      return self.fetch_github_releases(nightly).await;
+    };
+    let (github, mirror) = tokio::join!(
       self.fetch_github_releases(nightly),
-      self.fetch_donut_releases()
+      self.fetch_mirror_releases(mirror_url)
     );
     let mut lists = Vec::new();
     let mut failures = Vec::new();
-    for (source, fetched) in [("github", github), ("donutbrowser.com", donut)] {
+    for (source, fetched) in [("github", github), ("mirror", mirror)] {
       match fetched {
         Ok(releases) => lists.push((source, releases)),
         Err(e) => failures.push((source, e.to_string())),
@@ -495,6 +495,10 @@ impl AppAutoUpdater {
       .timeout(SOURCE_TIMEOUT)
       .send()
       .await?;
+    // GitHub returns 404 for /releases/latest until the first stable release.
+    if !nightly && response.status() == reqwest::StatusCode::NOT_FOUND {
+      return Ok(Vec::new());
+    }
     if !response.status().is_success() {
       return Err(format!("GitHub API request failed: {}", response.status()).into());
     }
@@ -505,12 +509,13 @@ impl AppAutoUpdater {
     }
   }
 
-  async fn fetch_donut_releases(
+  async fn fetch_mirror_releases(
     &self,
+    url: &str,
   ) -> Result<Vec<AppRelease>, Box<dyn std::error::Error + Send + Sync>> {
     let response = self
       .client
-      .get(DONUT_RELEASES_URL)
+      .get(url)
       .header(
         "User-Agent",
         format!("DonutBrowser/{}", Self::get_current_version()),
@@ -519,7 +524,7 @@ impl AppAutoUpdater {
       .send()
       .await?;
     if !response.status().is_success() {
-      return Err(format!("Donut releases request failed: {}", response.status()).into());
+      return Err(format!("Release mirror request failed: {}", response.status()).into());
     }
     Ok(response.json().await?)
   }

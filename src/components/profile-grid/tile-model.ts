@@ -79,6 +79,7 @@ export interface TileModel {
   state: TileState;
   name: string;
   isPinned: boolean;
+  isSystemChromium: boolean;
   /** Launch is possible right now. */
   canLaunch: boolean;
   /** Its browser window is on this computer. */
@@ -382,6 +383,7 @@ export function tileModel(
     state,
     name: getBrowserDisplayName(profile.name),
     isPinned: meta.pinned.has(profile.id),
+    isSystemChromium: profile.browser === "system-chromium",
     canLaunch: runtime.canLaunch,
     hasWindow: hasLocalWindow(profile, meta),
     hasPassword: Boolean(profile.password_protected),

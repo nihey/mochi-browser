@@ -445,6 +445,8 @@ export type BackendErrorCode =
   // `detail` names the profile's OS.
   | "WAYFERN_CROSS_OS_PRIMARY_DEVICE"
   | "WAYFERN_IDENTITY_REFUSED"
+  | "SYSTEM_CHROMIUM_MISSING"
+  | "SYSTEM_CHROMIUM_FAILED"
   | "WAYFERN_INSTANCE_LIMIT_REACHED"
   | "WAYFERN_REINSTALLING"
   | "TOO_MANY_BROWSERS_RUNNING"
@@ -1590,6 +1592,10 @@ export function translateBackendError(t: TFunction, err: unknown): string {
       return t("backendErrors.wayfernIdentityRefused", {
         detail: parsed.params?.detail ?? "",
       });
+    case "SYSTEM_CHROMIUM_MISSING":
+      return t("backendErrors.systemChromiumMissing");
+    case "SYSTEM_CHROMIUM_FAILED":
+      return t("backendErrors.systemChromiumFailed");
     case "WAYFERN_INSTANCE_LIMIT_REACHED":
       return t("backendErrors.wayfernInstanceLimitReached");
     case "WAYFERN_REINSTALLING":

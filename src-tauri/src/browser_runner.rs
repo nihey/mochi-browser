@@ -5,7 +5,7 @@ use crate::events;
 use crate::log_redaction::ShortId;
 use crate::profile::{BrowserProfile, ProfileManager};
 use crate::proxy_manager::PROXY_MANAGER;
-use crate::wayfern_manager::{WayfernConfig, WayfernManager};
+use crate::wayfern_manager::WayfernManager;
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -442,17 +442,16 @@ impl BrowserRunner {
     kind: crate::wayfern_manager::LaunchKind,
     gate: &crate::launch_gate::FingerprintGate,
   ) -> Result<BrowserProfile, Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager
-    if profile.browser == "wayfern" {
+    if profile.uses_chromium_runner() {
       let launch_started = std::time::Instant::now();
-      let profile = &crate::wayfern_manager::on_supported_version(&app_handle, profile)
-        .await
-        .map_err(|e| -> Box<dyn std::error::Error + Send + Sync> { e.into() })?;
-      // Get or create wayfern config
-      let mut wayfern_config = profile.wayfern_config.clone().unwrap_or_else(|| {
-        log::debug!("No wayfern config, using default profile={}", profile.id);
-        WayfernConfig::default()
-      });
+      let system_chromium = profile.is_system_chromium();
+      let profile = if system_chromium {
+        crate::wayfern_manager::system_chromium::executable()?;
+        profile
+      } else {
+        &crate::wayfern_manager::on_supported_version(&app_handle, profile).await?
+      };
+      let mut wayfern_config = profile.wayfern_config.clone().unwrap_or_default();
 
       if launch_cancelled(&profile.id.to_string()) {
         return Err(crate::backend_error("LAUNCH_CANCELLED").into());
@@ -579,11 +578,15 @@ impl BrowserRunner {
       }
 
       // Before the gate, so it checks the location the launch uses.
-      let resolved_profile = crate::fingerprint_consistency::resolve_location_for_launch(
-        profile,
-        upstream_proxy.as_ref(),
-      )
-      .await;
+      let resolved_profile = if system_chromium {
+        None
+      } else {
+        crate::fingerprint_consistency::resolve_location_for_launch(
+          profile,
+          upstream_proxy.as_ref(),
+        )
+        .await
+      };
       let profile = match resolved_profile.as_ref() {
         Some(resolved) => {
           if let Some(resolved_config) = resolved.wayfern_config.as_ref() {
@@ -626,8 +629,9 @@ impl BrowserRunner {
       // address. The gate of a launch from the app has measured it already;
       // a launch from the API, MCP or a run measures it here, alongside the
       // proxy start and the fingerprint, so every launch starts alike.
-      let exit_ip = (crate::wayfern_manager::WebRtcMode::from_config(&wayfern_config)
-        != crate::wayfern_manager::WebRtcMode::Block)
+      let exit_ip = (!system_chromium
+        && crate::wayfern_manager::WebRtcMode::from_config(&wayfern_config)
+          != crate::wayfern_manager::WebRtcMode::Block)
         .then(|| {
           let profile = profile.clone();
           let upstream = upstream_proxy.clone();
@@ -665,7 +669,7 @@ impl BrowserRunner {
           "socks5",
         )
         .await
-        .map_err(|e| crate::wrap_backend_error(e, "Failed to start local proxy for Wayfern"))?;
+        .map_err(|e| crate::wrap_backend_error(e, "Failed to start local browser proxy"))?;
 
       // If any step below fails before the browser is up, the detached worker
       // must be stopped here: its config never gets a browser_pid, so neither
@@ -708,7 +712,7 @@ impl BrowserRunner {
       let randomize_requested = wayfern_config.randomize_fingerprint_on_launch == Some(true);
       let needs_device = crate::wayfern_identity_storage::stored_shape(&wayfern_config)
         == crate::wayfern_identity_storage::StoredShape::Empty;
-      let fingerprint_generated = randomize_requested || needs_device;
+      let fingerprint_generated = !system_chromium && (randomize_requested || needs_device);
       if fingerprint_generated {
         // Create a config copy without the existing fingerprint to force generation of a new one
         let mut config_for_generation = wayfern_config.clone();
@@ -870,7 +874,7 @@ impl BrowserRunner {
 
       // An automation run has no person who reads, and its client sees every
       // target of the browser.
-      if kind == crate::wayfern_manager::LaunchKind::Interactive {
+      if !system_chromium && kind == crate::wayfern_manager::LaunchKind::Interactive {
         extension_paths.extend(crate::translation::launch_extension(&profile.id));
       }
 
@@ -887,7 +891,7 @@ impl BrowserRunner {
       emit_launch_stage(profile, "starting", None);
       let mut launched = self
         .wayfern_manager
-        .launch_wayfern(
+        .launch_browser(
           &app_handle,
           &updated_profile,
           &profile_path_str,
@@ -907,7 +911,8 @@ impl BrowserRunner {
       let refused_for_plan = launched
         .as_ref()
         .is_err_and(|e| e.to_string().contains("\"WAYFERN_CROSS_OS_REQUIRES_PLAN\""));
-      if refused_for_plan
+      if !system_chromium
+        && refused_for_plan
         && crate::cloud_auth::CLOUD_AUTH
           .wayfern_token_after_refusal(None)
           .await
@@ -919,7 +924,7 @@ impl BrowserRunner {
         );
         launched = self
           .wayfern_manager
-          .launch_wayfern(
+          .launch_browser(
             &app_handle,
             &updated_profile,
             &profile_path_str,
@@ -942,7 +947,7 @@ impl BrowserRunner {
         // as raw machine output.
         crate::wrap_backend_error(
           crate::wayfern_manager::explain_cross_os_refusal(e.to_string()),
-          "Failed to launch Wayfern",
+          "Failed to launch browser",
         )
         .into()
       })?;
@@ -958,7 +963,7 @@ impl BrowserRunner {
         return Err(
           crate::backend_error_with_detail(
             "INTERNAL_ERROR",
-            "Wayfern did not report a process identifier",
+            "Browser did not report a process identifier",
           )
           .into(),
         );
@@ -1022,8 +1027,9 @@ impl BrowserRunner {
       }
 
       let mut launched = format!(
-        "Browser launched profile={} pid={process_id} browser=wayfern version={} proxy={} vpn={} proxy_worker={}",
+        "Browser launched profile={} pid={process_id} browser={} version={} proxy={} vpn={} proxy_worker={}",
         updated_profile.id,
+        crate::log_redaction::Plain(&updated_profile.browser),
         crate::log_redaction::Plain(&updated_profile.version),
         profile.proxy_id.as_deref().unwrap_or("none"),
         profile.vpn_id.as_deref().unwrap_or("none"),
@@ -1125,8 +1131,7 @@ impl BrowserRunner {
     url: &str,
     _internal_proxy_settings: Option<&ProxySettings>,
   ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager
-    if profile.browser == "wayfern" {
+    if profile.uses_chromium_runner() {
       let profiles_dir = self.profile_manager.get_profiles_dir();
       let profile_data_path =
         crate::ephemeral_dirs::get_effective_profile_path(profile, &profiles_dir);
@@ -1352,8 +1357,7 @@ impl BrowserRunner {
     app_handle: tauri::AppHandle,
     profile: &BrowserProfile,
   ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    // Handle Wayfern profiles using WayfernManager
-    if profile.browser == "wayfern" {
+    if profile.uses_chromium_runner() {
       let profiles_dir = self.profile_manager.get_profiles_dir();
       let profile_data_path =
         crate::ephemeral_dirs::get_effective_profile_path(profile, &profiles_dir);
@@ -1676,7 +1680,7 @@ impl BrowserRunner {
 
     Err(
       format!(
-        "Unsupported browser '{}' for profile '{}' — only Wayfern is supported",
+        "Unsupported browser '{}' for profile '{}'",
         profile.browser, profile.name
       )
       .into(),

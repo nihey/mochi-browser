@@ -117,12 +117,12 @@
       "title": "Default Browser",
       "setAsDefault": "Set as default browser",
       "description": "Web links open in Donut, and you choose the profile for each one.",
-      "setSuccess": "Donut Browser is now your default browser",
+      "setSuccess": "Mochi Browser is now your default browser",
       "setFailed": "Could not set the default browser",
       "finishInSystemSettings": "Finish in Windows Settings",
-      "finishInSystemSettingsDescription": "Windows Settings is open. Choose Donut Browser under Web browser.",
-      "isDefault": "Donut Browser is your default browser",
-      "notDefault": "Donut Browser is not your default browser"
+      "finishInSystemSettingsDescription": "Windows Settings is open. Choose Mochi Browser under Web browser.",
+      "isDefault": "Mochi Browser is your default browser",
+      "notDefault": "Mochi Browser is not your default browser"
     },
     "permissions": {
       "title": "System permissions",
@@ -301,7 +301,7 @@
     "searchPlaceholder": "Search profiles...",
     "clearSearch": "Clear search",
     "newProfile": "New",
-    "donutLogo": "Donut Browser logo",
+    "donutLogo": "Mochi Browser logo",
     "scrollGroupsLeft": "Scroll groups left",
     "scrollGroupsRight": "Scroll groups right",
     "allGroups": "All groups"
@@ -526,6 +526,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "Use system Chromium",
+    "chromiumHint": "Each profile has separate cookies and storage. Sites see your real browser and device. Wayfern fingerprints are unavailable.",
     "antiDetect": {
       "title": "Anti-Detect Browser",
       "description": "Choose a browser with anti-detection capabilities"
@@ -2195,15 +2197,15 @@
   "permissionDialog": {
     "titleMicrophone": "Microphone access required",
     "titleCamera": "Camera access required",
-    "descMicrophone": "Donut Browser needs your microphone so that websites in your profiles can use it. Each website still asks you first.",
-    "descCamera": "Donut Browser needs your camera so that websites in your profiles can use it. Each website still asks you first.",
-    "notGrantedMicrophone": "Donut Browser cannot use your microphone yet. Click the button below to allow it.",
-    "notGrantedCamera": "Donut Browser cannot use your camera yet. Click the button below to allow it.",
+    "descMicrophone": "Mochi Browser needs your microphone so that websites in your profiles can use it. Each website still asks you first.",
+    "descCamera": "Mochi Browser needs your camera so that websites in your profiles can use it. Each website still asks you first.",
+    "notGrantedMicrophone": "Mochi Browser cannot use your microphone yet. Click the button below to allow it.",
+    "notGrantedCamera": "Mochi Browser cannot use your camera yet. Click the button below to allow it.",
     "cancelButton": "Cancel",
     "grantAccessButton": "Grant access",
     "requestFailed": "Could not request permission",
-    "stillNotGrantedMicrophone": "Donut Browser still cannot use your microphone. Turn it on in System Settings → Privacy & Security → Microphone.",
-    "stillNotGrantedCamera": "Donut Browser still cannot use your camera. Turn it on in System Settings → Privacy & Security → Camera.",
+    "stillNotGrantedMicrophone": "Mochi Browser still cannot use your microphone. Turn it on in System Settings → Privacy & Security → Microphone.",
+    "stillNotGrantedCamera": "Mochi Browser still cannot use your camera. Turn it on in System Settings → Privacy & Security → Camera.",
     "grantedToastMicrophone": "Microphone access granted",
     "grantedToastCamera": "Camera access granted"
   },
@@ -2372,7 +2374,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Could not update Donut Browser",
+      "updateFailed": "Could not update Mochi Browser",
       "restartFailed": "Could not restart",
       "updateReady": "Update ready, restart to apply",
       "manualDownloadRequired": "Manual download required",
@@ -2462,6 +2464,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Install Chromium or set DONUT_CHROMIUM_PATH to its absolute executable path.",
+    "systemChromiumFailed": "Chromium could not start. Check your Chromium installation and try again.",
     "incorrectPassword": "Incorrect password",
     "lockedOut": "Too many incorrect attempts. Try again in {{duration}}.",
     "lockedOutDuration": {
@@ -2531,12 +2535,12 @@
     "dnsRulesSaveFailed": "Could not save the DNS rules.",
     "dnsRulesExportFailed": "Could not export the DNS rules.",
     "fingerprintMatchFailed": "Couldn't match the fingerprint to the proxy.",
-    "proxySidecarVersionMismatch": "Some Donut Browser files are from different versions. Install the latest update again. Your profiles are not affected.",
+    "proxySidecarVersionMismatch": "Some Mochi Browser files are from different versions. Install the latest update again. Your profiles are not affected.",
     "proxySidecarNotResponding": "The Donut proxy helper (donut-proxy) did not finish within {{seconds}} seconds. Your antivirus may be blocking it. Allow donut-proxy there, then try again.",
     "wayfernNotResponding": "Wayfern started but did not answer within {{seconds}} seconds. Your antivirus may be blocking it, or it could not open its window. Allow Wayfern in your antivirus, then try again.",
     "updateProfilesRunning": "Stop all running profiles before installing the update.",
-    "updatePreparationFailed": "Donut Browser could not safely stop a background network process. Restart your computer, then try the update again.",
-    "portableUpdateFailed": "Donut Browser could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
+    "updatePreparationFailed": "Mochi Browser could not safely stop a background network process. Restart your computer, then try the update again.",
+    "portableUpdateFailed": "Mochi Browser could not replace its files in the portable folder and kept the current version. Close programs that use files in that folder, then restart again.",
     "wayfernTermsRequired": "Accept the Wayfern Terms and Conditions to use Wayfern.",
     "apiPortUnavailable": "The API server could not find an available port.",
     "localApiRequestGone": "The program does not wait for an answer any more. Let it ask again.",
@@ -2951,7 +2955,7 @@
       "importProfileHint": "Bring profiles from another tool",
       "keyboardShortcuts": "Keyboard shortcuts",
       "keyboardShortcutsHint": "View all shortcuts",
-      "about": "About Donut Browser",
+      "about": "About Mochi Browser",
       "aboutHint": "Version and app information",
       "trash": "Trash",
       "trashHint": "Restore deleted profiles",
@@ -3122,7 +3126,7 @@
       "stopProfile": "Stop {{name}}",
       "profileInfo": "Info: {{name}}",
       "createProfile": "Create profile",
-      "about": "About Donut Browser",
+      "about": "About Mochi Browser",
       "agentChat": "New agent chat",
       "showWindow": "Show the window of {{name}}",
       "sortIntoGroups": "Sort into groups"
@@ -3238,13 +3242,13 @@
     "tilesReset": "Standard tiles (grid)"
   },
   "closeConfirm": {
-    "title": "Close Donut Browser?",
+    "title": "Close Mochi Browser?",
     "description": "Keep Donut running in the system tray, or quit?",
     "minimize": "Minimize to tray",
     "quit": "Quit"
   },
   "tray": {
-    "show": "Show Donut Browser",
+    "show": "Show Mochi Browser",
     "quit": "Quit"
   },
   "onboarding": {
@@ -3254,7 +3258,7 @@
     }
   },
   "welcome": {
-    "title": "Welcome to Donut Browser",
+    "title": "Welcome to Mochi Browser",
     "tagline": "Each profile has its own fingerprint, cookies and proxy.",
     "skip": "Skip",
     "next": "Next",
@@ -5590,7 +5594,7 @@
     "waiting": "Waiting for you: {{count}}",
     "syncStopped": "Sync stopped",
     "browserQuit": "A browser closed soon after launch",
-    "logoLabel": "Donut Browser logo: {{what}}"
+    "logoLabel": "Mochi Browser logo: {{what}}"
   },
   "teamRequests": {
     "ask": "Ask for it",

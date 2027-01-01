@@ -117,12 +117,12 @@
       "title": "Браузер по умолчанию",
       "setAsDefault": "Сделать браузером по умолчанию",
       "description": "Веб-ссылки открываются в Donut, и для каждой вы выбираете профиль.",
-      "setSuccess": "Donut Browser теперь браузер по умолчанию",
+      "setSuccess": "Mochi Browser теперь браузер по умолчанию",
       "setFailed": "Не удалось назначить браузер по умолчанию",
       "finishInSystemSettings": "Завершите в параметрах Windows",
-      "finishInSystemSettingsDescription": "Параметры Windows открыты. Выберите Donut Browser в разделе «Веб-браузер».",
-      "isDefault": "Donut Browser — браузер по умолчанию",
-      "notDefault": "Donut Browser не браузер по умолчанию"
+      "finishInSystemSettingsDescription": "Параметры Windows открыты. Выберите Mochi Browser в разделе «Веб-браузер».",
+      "isDefault": "Mochi Browser — браузер по умолчанию",
+      "notDefault": "Mochi Browser не браузер по умолчанию"
     },
     "permissions": {
       "title": "Системные разрешения",
@@ -303,7 +303,7 @@
     "searchPlaceholder": "Поиск профилей...",
     "clearSearch": "Очистить поиск",
     "newProfile": "Новый",
-    "donutLogo": "Логотип Donut Browser",
+    "donutLogo": "Логотип Mochi Browser",
     "scrollGroupsLeft": "Прокрутить группы влево",
     "scrollGroupsRight": "Прокрутить группы вправо",
     "allGroups": "Все группы"
@@ -528,6 +528,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "Использовать системный Chromium",
+    "chromiumHint": "У каждого профиля свои файлы cookie и хранилище. Сайты видят ваш реальный браузер и устройство. Отпечатки Wayfern недоступны.",
     "antiDetect": {
       "title": "Антидетект-браузер",
       "description": "Выберите браузер с возможностями защиты от обнаружения"
@@ -2233,15 +2235,15 @@
   "permissionDialog": {
     "titleMicrophone": "Требуется доступ к микрофону",
     "titleCamera": "Требуется доступ к камере",
-    "descMicrophone": "Donut Browser нужен ваш микрофон, чтобы его могли использовать сайты в ваших профилях. Каждый сайт всё равно сначала спросит вас.",
-    "descCamera": "Donut Browser нужна ваша камера, чтобы её могли использовать сайты в ваших профилях. Каждый сайт всё равно сначала спросит вас.",
-    "notGrantedMicrophone": "Donut Browser пока не может использовать микрофон. Нажмите кнопку ниже, чтобы разрешить.",
-    "notGrantedCamera": "Donut Browser пока не может использовать камеру. Нажмите кнопку ниже, чтобы разрешить.",
+    "descMicrophone": "Mochi Browser нужен ваш микрофон, чтобы его могли использовать сайты в ваших профилях. Каждый сайт всё равно сначала спросит вас.",
+    "descCamera": "Mochi Browser нужна ваша камера, чтобы её могли использовать сайты в ваших профилях. Каждый сайт всё равно сначала спросит вас.",
+    "notGrantedMicrophone": "Mochi Browser пока не может использовать микрофон. Нажмите кнопку ниже, чтобы разрешить.",
+    "notGrantedCamera": "Mochi Browser пока не может использовать камеру. Нажмите кнопку ниже, чтобы разрешить.",
     "cancelButton": "Отмена",
     "grantAccessButton": "Предоставить доступ",
     "requestFailed": "Не удалось запросить разрешение",
-    "stillNotGrantedMicrophone": "Donut Browser всё ещё не может использовать микрофон. Включите его в Системных настройках → Конфиденциальность и безопасность → Микрофон.",
-    "stillNotGrantedCamera": "Donut Browser всё ещё не может использовать камеру. Включите её в Системных настройках → Конфиденциальность и безопасность → Камера.",
+    "stillNotGrantedMicrophone": "Mochi Browser всё ещё не может использовать микрофон. Включите его в Системных настройках → Конфиденциальность и безопасность → Микрофон.",
+    "stillNotGrantedCamera": "Mochi Browser всё ещё не может использовать камеру. Включите её в Системных настройках → Конфиденциальность и безопасность → Камера.",
     "grantedToastMicrophone": "Доступ к микрофону разрешён",
     "grantedToastCamera": "Доступ к камере разрешён"
   },
@@ -2410,7 +2412,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Не удалось обновить Donut Browser",
+      "updateFailed": "Не удалось обновить Mochi Browser",
       "restartFailed": "Не удалось перезапустить",
       "updateReady": "Обновление готово. Перезапустите, чтобы применить его",
       "manualDownloadRequired": "Требуется ручная загрузка",
@@ -2500,6 +2502,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Установите Chromium или укажите абсолютный путь к исполняемому файлу в DONUT_CHROMIUM_PATH.",
+    "systemChromiumFailed": "Не удалось запустить Chromium. Проверьте установку Chromium и повторите попытку.",
     "incorrectPassword": "Неверный пароль",
     "lockedOut": "Слишком много неудачных попыток. Повторите через {{duration}}.",
     "lockedOutDuration": {
@@ -2569,12 +2573,12 @@
     "dnsRulesSaveFailed": "Не удалось сохранить правила DNS.",
     "dnsRulesExportFailed": "Не удалось экспортировать правила DNS.",
     "fingerprintMatchFailed": "Не удалось подогнать отпечаток под прокси.",
-    "proxySidecarVersionMismatch": "Некоторые файлы Donut Browser относятся к разным версиям. Установите последнее обновление ещё раз. На ваши профили это не влияет.",
+    "proxySidecarVersionMismatch": "Некоторые файлы Mochi Browser относятся к разным версиям. Установите последнее обновление ещё раз. На ваши профили это не влияет.",
     "proxySidecarNotResponding": "Вспомогательная программа прокси Donut (donut-proxy) не завершила работу за {{seconds}} с. Возможно, её блокирует антивирус. Разрешите в нём donut-proxy и повторите попытку.",
     "wayfernNotResponding": "Wayfern запустился, но не ответил за {{seconds}} с. Возможно, его блокирует антивирус или он не смог открыть окно. Разрешите Wayfern в антивирусе и повторите попытку.",
     "updateProfilesRunning": "Остановите все запущенные профили перед установкой обновления.",
-    "updatePreparationFailed": "Donut Browser не удалось безопасно остановить фоновый сетевой процесс. Перезагрузите компьютер и повторите обновление.",
-    "portableUpdateFailed": "Donut Browser не удалось заменить свои файлы в портативной папке, текущая версия сохранена. Закройте программы, которые используют файлы из этой папки, и перезапустите ещё раз.",
+    "updatePreparationFailed": "Mochi Browser не удалось безопасно остановить фоновый сетевой процесс. Перезагрузите компьютер и повторите обновление.",
+    "portableUpdateFailed": "Mochi Browser не удалось заменить свои файлы в портативной папке, текущая версия сохранена. Закройте программы, которые используют файлы из этой папки, и перезапустите ещё раз.",
     "wayfernTermsRequired": "Примите Условия использования Wayfern, чтобы пользоваться Wayfern.",
     "apiPortUnavailable": "Серверу API не удалось найти свободный порт.",
     "localApiRequestGone": "Программа больше не ждёт ответа. Пусть она отправит запрос ещё раз.",
@@ -2991,7 +2995,7 @@
       "importProfileHint": "Перенести профили из другого инструмента",
       "keyboardShortcuts": "Сочетания клавиш",
       "keyboardShortcutsHint": "Показать все сочетания",
-      "about": "О Donut Browser",
+      "about": "О Mochi Browser",
       "aboutHint": "Версия и сведения о приложении",
       "trash": "Корзина",
       "trashHint": "Восстановить удалённые профили",
@@ -3162,7 +3166,7 @@
       "stopProfile": "Остановить {{name}}",
       "profileInfo": "Информация: {{name}}",
       "createProfile": "Создать профиль",
-      "about": "О Donut Browser",
+      "about": "О Mochi Browser",
       "agentChat": "Новый чат с агентом",
       "showWindow": "Показать окно {{name}}",
       "sortIntoGroups": "Разложить по группам"
@@ -3278,13 +3282,13 @@
     "tilesReset": "Обычные плитки (сетка)"
   },
   "closeConfirm": {
-    "title": "Закрыть Donut Browser?",
+    "title": "Закрыть Mochi Browser?",
     "description": "Оставить Donut работать в системном трее или выйти?",
     "minimize": "Свернуть в трей",
     "quit": "Выйти"
   },
   "tray": {
-    "show": "Показать Donut Browser",
+    "show": "Показать Mochi Browser",
     "quit": "Выход"
   },
   "onboarding": {
@@ -3294,7 +3298,7 @@
     }
   },
   "welcome": {
-    "title": "Добро пожаловать в Donut Browser",
+    "title": "Добро пожаловать в Mochi Browser",
     "tagline": "У каждого профиля свой отпечаток, cookie и прокси.",
     "skip": "Пропустить",
     "next": "Далее",
@@ -5742,7 +5746,7 @@
     "waiting": "Ждут вашего ответа: {{count}}",
     "syncStopped": "Синхронизация остановлена",
     "browserQuit": "Браузер закрылся вскоре после запуска",
-    "logoLabel": "Логотип Donut Browser: {{what}}"
+    "logoLabel": "Логотип Mochi Browser: {{what}}"
   },
   "teamRequests": {
     "ask": "Попросить профиль",

@@ -2351,7 +2351,7 @@ impl ProfileManager {
     profile: &BrowserProfile,
   ) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
     // Handle Wayfern profiles using WayfernManager-based status checking
-    if profile.browser == "wayfern" {
+    if profile.uses_chromium_runner() {
       return self.check_wayfern_status(&app_handle, profile).await;
     }
 

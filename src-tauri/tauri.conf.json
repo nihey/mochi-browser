@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Donut",
+  "productName": "Mochi Browser",
   "version": "0.39.0",
   "identifier": "com.donutbrowser",
   "build": {
@@ -31,9 +31,9 @@
     "active": true,
     "targets": ["app", "dmg", "nsis", "deb", "rpm", "appimage"],
     "category": "Productivity",
-    "homepage": "https://donutbrowser.com",
-    "shortDescription": "The most private anti-detect browser",
-    "longDescription": "Donut Browser runs many browser profiles on one computer. Each profile has its own fingerprint, cookies and proxy, and an agent can work in any of them. It is open source and sends no telemetry. Website: https://donutbrowser.com",
+    "homepage": "https://github.com/nihey/mochi-browser",
+    "shortDescription": "Local profiles for Chromium and Wayfern",
+    "longDescription": "Mochi Browser is a Donut Browser fork with separate local profiles for system Chromium and Wayfern.",
     "externalBin": ["binaries/xray"],
     "resources": {
       "binaries/xray-LICENSE.txt": "licenses/Xray-core-LICENSE.txt"

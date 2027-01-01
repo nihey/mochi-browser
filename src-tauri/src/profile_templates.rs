@@ -419,6 +419,18 @@ pub async fn create_profiles(
   name: &str,
   count: u32,
 ) -> Result<BulkCreateResult, String> {
+  create_local_profiles(app_handle, settings, name, count, false).await
+}
+
+// Only the local create dialog chooses the system browser. A saved template
+// or a request from another client must never silently change the engine.
+async fn create_local_profiles(
+  app_handle: &tauri::AppHandle,
+  mut settings: TemplateSettings,
+  name: &str,
+  count: u32,
+  system_chromium: bool,
+) -> Result<BulkCreateResult, String> {
   if !(1..=MAX_BULK_CREATE).contains(&count) {
     return Err(
       serde_json::json!({
@@ -438,12 +450,19 @@ pub async fn create_profiles(
   let _run = BulkRun;
   BULK_CANCEL.store(false, Ordering::SeqCst);
 
+  let (browser, version) = if system_chromium {
+    crate::wayfern_manager::system_chromium::executable()?;
+    settings.wayfern_config = None;
+    (crate::browser::SYSTEM_CHROMIUM, "system".to_string())
+  } else {
+    let version = latest_wayfern_version().ok_or_else(|| {
+      serde_json::json!({ "code": "BROWSER_NOT_DOWNLOADED", "params": { "browser": "Wayfern" } })
+        .to_string()
+    })?;
+    ("wayfern", version)
+  };
   let settings = settings.checked().await?;
   let after = settings.after_creation().validated()?;
-  let version = latest_wayfern_version().ok_or_else(|| {
-    serde_json::json!({ "code": "BROWSER_NOT_DOWNLOADED", "params": { "browser": "Wayfern" } })
-      .to_string()
-  })?;
   let os = settings
     .wayfern_config
     .as_ref()
@@ -485,12 +504,12 @@ pub async fn create_profiles(
       .create_profile_with_group(
         app_handle,
         name,
-        "wayfern",
+        browser,
         &version,
         "stable",
         routes[index % routes.len()].clone(),
         settings.vpn_id.clone(),
-        Some(settings.wayfern_config.clone().unwrap_or_default()),
+        settings.wayfern_config.clone(),
         settings.group_id.clone(),
         settings.ephemeral,
         settings.dns_blocklist.clone(),
@@ -597,8 +616,16 @@ pub async fn bulk_create_profiles(
   settings: TemplateSettings,
   name: String,
   count: u32,
+  system_chromium: Option<bool>,
 ) -> Result<BulkCreateResult, String> {
-  create_profiles(&app_handle, settings, &name, count).await
+  create_local_profiles(
+    &app_handle,
+    settings,
+    &name,
+    count,
+    system_chromium.unwrap_or(false),
+  )
+  .await
 }
 
 /// Stop a running bulk creation after the profile being made now.

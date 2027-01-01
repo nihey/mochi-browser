@@ -609,7 +609,7 @@ export function SettingsDialog({
     notificationPermission === "denied" &&
     (settings.system_notifications ?? true);
   const systemLine = systemInfo
-    ? `Donut Browser ${systemInfo.app_version} · ${systemInfo.os} ${systemInfo.arch}${systemInfo.portable ? " (portable)" : ""}`
+    ? `Mochi Browser ${systemInfo.app_version} · ${systemInfo.os} ${systemInfo.arch}${systemInfo.portable ? " (portable)" : ""}`
     : "";
 
   return (

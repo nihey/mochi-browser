@@ -56,7 +56,8 @@ pub async fn start_wireguard_server() -> Result<WireGuardTestConfig, String> {
       WG_CONTAINER,
       "--cap-add=NET_ADMIN",
       "-p",
-      "51820:51820/udp",
+      // Only this host uses the fixture. Leave existing VPN interfaces alone.
+      "127.0.0.1:51820:51820/udp",
       "-e",
       "PEERS=1",
       "-e",

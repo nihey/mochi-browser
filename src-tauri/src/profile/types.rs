@@ -155,6 +155,15 @@ pub fn is_host_os(value: &str) -> bool {
 }
 
 impl BrowserProfile {
+  pub fn is_system_chromium(&self) -> bool {
+    self.browser == crate::browser::SYSTEM_CHROMIUM
+  }
+
+  /// The two local engines share a process registry and CDP lifecycle.
+  pub fn uses_chromium_runner(&self) -> bool {
+    self.browser == "wayfern" || self.is_system_chromium()
+  }
+
   /// Get the path to the profile data directory (profiles/{uuid}/profile)
   pub fn get_profile_data_path(&self, profiles_dir: &Path) -> PathBuf {
     profiles_dir.join(self.id.to_string()).join("profile")

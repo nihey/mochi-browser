@@ -117,12 +117,12 @@
       "title": "Trình duyệt mặc định",
       "setAsDefault": "Đặt làm trình duyệt mặc định",
       "description": "Liên kết web mở trong Donut, và bạn chọn hồ sơ cho từng liên kết.",
-      "setSuccess": "Donut Browser hiện là trình duyệt mặc định của bạn",
+      "setSuccess": "Mochi Browser hiện là trình duyệt mặc định của bạn",
       "setFailed": "Không thể đặt trình duyệt mặc định",
       "finishInSystemSettings": "Hoàn tất trong Cài đặt Windows",
-      "finishInSystemSettingsDescription": "Cài đặt Windows đang mở. Chọn Donut Browser trong mục Trình duyệt web.",
-      "isDefault": "Donut Browser là trình duyệt mặc định của bạn",
-      "notDefault": "Donut Browser không phải là trình duyệt mặc định của bạn"
+      "finishInSystemSettingsDescription": "Cài đặt Windows đang mở. Chọn Mochi Browser trong mục Trình duyệt web.",
+      "isDefault": "Mochi Browser là trình duyệt mặc định của bạn",
+      "notDefault": "Mochi Browser không phải là trình duyệt mặc định của bạn"
     },
     "permissions": {
       "title": "Quyền hệ thống",
@@ -301,7 +301,7 @@
     "searchPlaceholder": "Tìm kiếm hồ sơ...",
     "clearSearch": "Xóa tìm kiếm",
     "newProfile": "Mới",
-    "donutLogo": "Logo Donut Browser",
+    "donutLogo": "Logo Mochi Browser",
     "scrollGroupsLeft": "Cuộn nhóm sang trái",
     "scrollGroupsRight": "Cuộn nhóm sang phải",
     "allGroups": "Tất cả nhóm"
@@ -526,6 +526,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "Dùng Chromium trên máy",
+    "chromiumHint": "Mỗi hồ sơ có cookie và bộ nhớ riêng. Các trang web thấy trình duyệt và thiết bị thật của bạn. Không có dấu vân tay Wayfern.",
     "antiDetect": {
       "title": "Trình duyệt chống phát hiện",
       "description": "Chọn trình duyệt có khả năng chống phát hiện"
@@ -2195,15 +2197,15 @@
   "permissionDialog": {
     "titleMicrophone": "Cần quyền truy cập micro",
     "titleCamera": "Cần quyền truy cập camera",
-    "descMicrophone": "Donut Browser cần micro của bạn để các trang web trong hồ sơ có thể dùng. Mỗi trang web vẫn hỏi bạn trước.",
-    "descCamera": "Donut Browser cần camera của bạn để các trang web trong hồ sơ có thể dùng. Mỗi trang web vẫn hỏi bạn trước.",
-    "notGrantedMicrophone": "Donut Browser chưa thể dùng micro của bạn. Nhấn nút bên dưới để cho phép.",
-    "notGrantedCamera": "Donut Browser chưa thể dùng camera của bạn. Nhấn nút bên dưới để cho phép.",
+    "descMicrophone": "Mochi Browser cần micro của bạn để các trang web trong hồ sơ có thể dùng. Mỗi trang web vẫn hỏi bạn trước.",
+    "descCamera": "Mochi Browser cần camera của bạn để các trang web trong hồ sơ có thể dùng. Mỗi trang web vẫn hỏi bạn trước.",
+    "notGrantedMicrophone": "Mochi Browser chưa thể dùng micro của bạn. Nhấn nút bên dưới để cho phép.",
+    "notGrantedCamera": "Mochi Browser chưa thể dùng camera của bạn. Nhấn nút bên dưới để cho phép.",
     "cancelButton": "Hủy",
     "grantAccessButton": "Cấp quyền truy cập",
     "requestFailed": "Yêu cầu quyền thất bại",
-    "stillNotGrantedMicrophone": "Donut Browser vẫn chưa thể dùng micro của bạn. Hãy bật trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Micro.",
-    "stillNotGrantedCamera": "Donut Browser vẫn chưa thể dùng camera của bạn. Hãy bật trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Camera.",
+    "stillNotGrantedMicrophone": "Mochi Browser vẫn chưa thể dùng micro của bạn. Hãy bật trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Micro.",
+    "stillNotGrantedCamera": "Mochi Browser vẫn chưa thể dùng camera của bạn. Hãy bật trong Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Camera.",
     "grantedToastMicrophone": "Đã cấp quyền truy cập micro",
     "grantedToastCamera": "Đã cấp quyền truy cập camera"
   },
@@ -2372,7 +2374,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Cập nhật Donut Browser thất bại",
+      "updateFailed": "Cập nhật Mochi Browser thất bại",
       "restartFailed": "Khởi động lại thất bại",
       "updateReady": "Bản cập nhật đã sẵn sàng. Khởi động lại để áp dụng",
       "manualDownloadRequired": "Cần tải xuống thủ công",
@@ -2462,6 +2464,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Cài đặt Chromium hoặc đặt DONUT_CHROMIUM_PATH thành đường dẫn tuyệt đối đến tệp thực thi.",
+    "systemChromiumFailed": "Không thể khởi động Chromium. Hãy kiểm tra bản cài đặt và thử lại.",
     "incorrectPassword": "Mật khẩu không đúng",
     "lockedOut": "Quá nhiều lần nhập sai. Thử lại sau {{duration}}.",
     "lockedOutDuration": {
@@ -2531,12 +2535,12 @@
     "dnsRulesSaveFailed": "Không thể lưu quy tắc DNS.",
     "dnsRulesExportFailed": "Không thể xuất quy tắc DNS.",
     "fingerprintMatchFailed": "Không thể khớp vân tay với proxy.",
-    "proxySidecarVersionMismatch": "Một số tệp Donut Browser thuộc các phiên bản khác nhau. Hãy cài lại bản cập nhật mới nhất. Hồ sơ của bạn không bị ảnh hưởng.",
+    "proxySidecarVersionMismatch": "Một số tệp Mochi Browser thuộc các phiên bản khác nhau. Hãy cài lại bản cập nhật mới nhất. Hồ sơ của bạn không bị ảnh hưởng.",
     "proxySidecarNotResponding": "Trình trợ giúp proxy của Donut (donut-proxy) không hoàn tất trong {{seconds}} giây. Có thể phần mềm diệt virus đang chặn nó. Hãy cho phép donut-proxy trong đó rồi thử lại.",
     "wayfernNotResponding": "Wayfern đã khởi động nhưng không phản hồi trong {{seconds}} giây. Có thể phần mềm diệt virus đang chặn nó, hoặc nó không mở được cửa sổ. Hãy cho phép Wayfern trong phần mềm diệt virus rồi thử lại.",
     "updateProfilesRunning": "Hãy dừng tất cả hồ sơ đang chạy trước khi cài đặt bản cập nhật.",
-    "updatePreparationFailed": "Donut Browser không thể dừng an toàn một tiến trình mạng chạy nền. Hãy khởi động lại máy tính rồi thử cập nhật lại.",
-    "portableUpdateFailed": "Donut Browser không thể thay thế các tệp trong thư mục di động và giữ phiên bản hiện tại. Hãy đóng các chương trình đang dùng tệp trong thư mục đó, rồi khởi động lại lần nữa.",
+    "updatePreparationFailed": "Mochi Browser không thể dừng an toàn một tiến trình mạng chạy nền. Hãy khởi động lại máy tính rồi thử cập nhật lại.",
+    "portableUpdateFailed": "Mochi Browser không thể thay thế các tệp trong thư mục di động và giữ phiên bản hiện tại. Hãy đóng các chương trình đang dùng tệp trong thư mục đó, rồi khởi động lại lần nữa.",
     "wayfernTermsRequired": "Hãy chấp nhận Điều khoản và Điều kiện của Wayfern để sử dụng Wayfern.",
     "apiPortUnavailable": "Máy chủ API không tìm thấy cổng khả dụng.",
     "localApiRequestGone": "Chương trình không còn chờ câu trả lời. Hãy để nó yêu cầu lại.",
@@ -2951,7 +2955,7 @@
       "importProfileHint": "Đưa hồ sơ từ công cụ khác",
       "keyboardShortcuts": "Phím tắt",
       "keyboardShortcutsHint": "Xem tất cả phím tắt",
-      "about": "Giới thiệu về Donut Browser",
+      "about": "Giới thiệu về Mochi Browser",
       "aboutHint": "Phiên bản và thông tin ứng dụng",
       "trash": "Thùng rác",
       "trashHint": "Khôi phục hồ sơ đã xóa",
@@ -3122,7 +3126,7 @@
       "stopProfile": "Dừng {{name}}",
       "profileInfo": "Thông tin: {{name}}",
       "createProfile": "Tạo hồ sơ",
-      "about": "Giới thiệu về Donut Browser",
+      "about": "Giới thiệu về Mochi Browser",
       "agentChat": "Trò chuyện mới với tác nhân",
       "showWindow": "Hiện cửa sổ của {{name}}",
       "sortIntoGroups": "Sắp xếp vào nhóm"
@@ -3238,13 +3242,13 @@
     "tilesReset": "Ô cỡ chuẩn (lưới)"
   },
   "closeConfirm": {
-    "title": "Đóng Donut Browser?",
+    "title": "Đóng Mochi Browser?",
     "description": "Để Donut tiếp tục chạy trong khay hệ thống, hay thóat?",
     "minimize": "Thu nhỏ vào khay",
     "quit": "Thóat"
   },
   "tray": {
-    "show": "Hiển thị Donut Browser",
+    "show": "Hiển thị Mochi Browser",
     "quit": "Thóat"
   },
   "onboarding": {
@@ -3254,7 +3258,7 @@
     }
   },
   "welcome": {
-    "title": "Chào mừng đến với Donut Browser",
+    "title": "Chào mừng đến với Mochi Browser",
     "tagline": "Mỗi hồ sơ có dấu vân tay, cookie và proxy riêng.",
     "skip": "Bỏ qua",
     "next": "Tiếp theo",
@@ -5590,7 +5594,7 @@
     "waiting": "Đang chờ bạn: {{count}}",
     "syncStopped": "Đồng bộ đã dừng",
     "browserQuit": "Một trình duyệt đã đóng ngay sau khi khởi chạy",
-    "logoLabel": "Logo Donut Browser: {{what}}"
+    "logoLabel": "Logo Mochi Browser: {{what}}"
   },
   "teamRequests": {
     "ask": "Xin dùng hồ sơ",

@@ -846,6 +846,9 @@ impl DownloadedBrowsersRegistry {
     let mut missing_binaries = Vec::new();
 
     for profile in profiles {
+      if profile.is_system_chromium() {
+        continue;
+      }
       let browser_type = match BrowserType::from_str(&profile.browser) {
         Ok(bt) => bt,
         Err(_) => {

@@ -25,6 +25,14 @@ The user is dirtycslothg. Address them as dirtycslothg.
 > NOTE: CLAUDE.md is a symlink to AGENTS.md. Editing either file updates both.
 > After significant changes (new modules, renamed files, new directories), re-evaluate the Repository Structure below and update it if needed.
 
+## Mochi Browser fork
+
+- `origin` is the Mochi fork. Use `./scripts/check-donut-updates.sh` for a preview of Donut main and follow the README to merge reviewed upstream changes. Keep the original Git history.
+- Keep the `com.donutbrowser` identifier, executable name and release data directory stable. They preserve existing profiles, vault access and single-instance behavior. Application updates come from `nihey/mochi-browser` only.
+- `system-chromium` is an explicit local profile choice in the New dialog. It uses the existing `bulk_create_profiles` command even for one profile. Leave the default, templates and external clients on Wayfern. A launch refusal never changes engines.
+- `wayfern_manager/system_chromium.rs` locates stock Chromium from this machine, optionally via `DONUT_CHROMIUM_PATH`. Never resolve executables from profile data. Both engines share the profile directory rules, network workers, CDP registry and shutdown path. Chromium has no Wayfern identity or launch token.
+- For changes here run `node e2e/run.mjs --suite=chromium` with Chromium installed. This native suite requires no Wayfern credentials. Keep the Wayfern and network suites for their respective paths.
+
 ## Repository Structure
 
 ```

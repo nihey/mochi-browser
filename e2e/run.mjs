@@ -78,6 +78,7 @@ const suiteFiles = {
   "web-tasks": ["web-tasks.test.mjs"],
   sync: ["sync.test.mjs"],
   browser: ["browser.test.mjs"],
+  chromium: ["chromium.test.mjs"],
   full: [
     "diagnostics.test.mjs",
     "coverage.test.mjs",

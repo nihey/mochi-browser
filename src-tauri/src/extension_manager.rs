@@ -1752,7 +1752,7 @@ impl ExtensionManager {
       return Ok(Vec::new());
     }
 
-    if profile.browser.as_str() != "wayfern" {
+    if !profile.uses_chromium_runner() {
       return Ok(Vec::new());
     }
 

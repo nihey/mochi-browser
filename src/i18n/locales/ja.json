@@ -117,12 +117,12 @@
       "title": "既定のブラウザ",
       "setAsDefault": "既定のブラウザに設定",
       "description": "ウェブリンクを Donut で開き、リンクごとに使うプロファイルを選びます。",
-      "setSuccess": "Donut Browser が既定のブラウザになりました",
+      "setSuccess": "Mochi Browser が既定のブラウザになりました",
       "setFailed": "既定のブラウザを設定できませんでした",
       "finishInSystemSettings": "Windows の設定で完了してください",
-      "finishInSystemSettingsDescription": "Windows の設定が開いています。「Web ブラウザー」で Donut Browser を選んでください。",
-      "isDefault": "Donut Browser は既定のブラウザです",
-      "notDefault": "Donut Browser は既定のブラウザではありません"
+      "finishInSystemSettingsDescription": "Windows の設定が開いています。「Web ブラウザー」で Mochi Browser を選んでください。",
+      "isDefault": "Mochi Browser は既定のブラウザです",
+      "notDefault": "Mochi Browser は既定のブラウザではありません"
     },
     "permissions": {
       "title": "システム権限",
@@ -301,7 +301,7 @@
     "searchPlaceholder": "プロファイルを検索...",
     "clearSearch": "検索をクリア",
     "newProfile": "新規",
-    "donutLogo": "Donut Browser ロゴ",
+    "donutLogo": "Mochi Browser ロゴ",
     "scrollGroupsLeft": "グループを左へスクロール",
     "scrollGroupsRight": "グループを右へスクロール",
     "allGroups": "すべてのグループ"
@@ -526,6 +526,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "システムの Chromium を使用",
+    "chromiumHint": "Cookie とストレージはプロファイルごとに分かれます。サイトには実際のブラウザーと端末が表示されます。Wayfern のフィンガープリントは使えません。",
     "antiDetect": {
       "title": "アンチディテクトブラウザ",
       "description": "検出対策機能のあるブラウザを選択"
@@ -2195,15 +2197,15 @@
   "permissionDialog": {
     "titleMicrophone": "マイクへのアクセスが必要です",
     "titleCamera": "カメラへのアクセスが必要です",
-    "descMicrophone": "プロファイル内のウェブサイトでマイクを使うには、Donut Browser にマイクへのアクセスが必要です。使う前に各サイトが許可を求めます。",
-    "descCamera": "プロファイル内のウェブサイトでカメラを使うには、Donut Browser にカメラへのアクセスが必要です。使う前に各サイトが許可を求めます。",
-    "notGrantedMicrophone": "Donut Browser はまだマイクを使えません。下のボタンをクリックして許可してください。",
-    "notGrantedCamera": "Donut Browser はまだカメラを使えません。下のボタンをクリックして許可してください。",
+    "descMicrophone": "プロファイル内のウェブサイトでマイクを使うには、Mochi Browser にマイクへのアクセスが必要です。使う前に各サイトが許可を求めます。",
+    "descCamera": "プロファイル内のウェブサイトでカメラを使うには、Mochi Browser にカメラへのアクセスが必要です。使う前に各サイトが許可を求めます。",
+    "notGrantedMicrophone": "Mochi Browser はまだマイクを使えません。下のボタンをクリックして許可してください。",
+    "notGrantedCamera": "Mochi Browser はまだカメラを使えません。下のボタンをクリックして許可してください。",
     "cancelButton": "キャンセル",
     "grantAccessButton": "アクセスを許可",
     "requestFailed": "許可のリクエストに失敗しました",
-    "stillNotGrantedMicrophone": "Donut Browser はまだマイクを使えません。システム設定 → プライバシーとセキュリティ → マイク でオンにしてください。",
-    "stillNotGrantedCamera": "Donut Browser はまだカメラを使えません。システム設定 → プライバシーとセキュリティ → カメラ でオンにしてください。",
+    "stillNotGrantedMicrophone": "Mochi Browser はまだマイクを使えません。システム設定 → プライバシーとセキュリティ → マイク でオンにしてください。",
+    "stillNotGrantedCamera": "Mochi Browser はまだカメラを使えません。システム設定 → プライバシーとセキュリティ → カメラ でオンにしてください。",
     "grantedToastMicrophone": "マイクへのアクセスが許可されました",
     "grantedToastCamera": "カメラへのアクセスが許可されました"
   },
@@ -2372,7 +2374,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Donut Browser の更新に失敗しました",
+      "updateFailed": "Mochi Browser の更新に失敗しました",
       "restartFailed": "再起動に失敗しました",
       "updateReady": "アップデートの準備完了。再起動して適用",
       "manualDownloadRequired": "手動ダウンロードが必要です",
@@ -2462,6 +2464,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Chromium をインストールするか、DONUT_CHROMIUM_PATH に実行ファイルの絶対パスを設定してください。",
+    "systemChromiumFailed": "Chromium を起動できません。インストールを確認して再試行してください。",
     "incorrectPassword": "パスワードが正しくありません",
     "lockedOut": "失敗回数が多すぎます。{{duration}}後に再試行してください。",
     "lockedOutDuration": {
@@ -2531,7 +2535,7 @@
     "dnsRulesSaveFailed": "DNS ルールを保存できませんでした。",
     "dnsRulesExportFailed": "DNS ルールをエクスポートできませんでした。",
     "fingerprintMatchFailed": "フィンガープリントをプロキシに合わせられませんでした。",
-    "proxySidecarVersionMismatch": "Donut Browser のファイルに異なるバージョンが混在しています。最新のアップデートをもう一度インストールしてください。プロファイルには影響しません。",
+    "proxySidecarVersionMismatch": "Mochi Browser のファイルに異なるバージョンが混在しています。最新のアップデートをもう一度インストールしてください。プロファイルには影響しません。",
     "proxySidecarNotResponding": "Donut のプロキシ補助プログラム (donut-proxy) が {{seconds}} 秒以内に完了しませんでした。ウイルス対策ソフトがブロックしている可能性があります。donut-proxy を許可してから、もう一度お試しください。",
     "wayfernNotResponding": "Wayfern は起動しましたが、{{seconds}} 秒以内に応答しませんでした。ウイルス対策ソフトがブロックしているか、ウィンドウを開けなかった可能性があります。ウイルス対策ソフトで Wayfern を許可してから、もう一度お試しください。",
     "updateProfilesRunning": "アップデートをインストールする前に、実行中のプロファイルをすべて停止してください。",
@@ -2951,7 +2955,7 @@
       "importProfileHint": "別のツールから取り込む",
       "keyboardShortcuts": "キーボードショートカット",
       "keyboardShortcutsHint": "すべてのショートカットを表示",
-      "about": "Donut Browser について",
+      "about": "Mochi Browser について",
       "aboutHint": "バージョンとアプリ情報",
       "trash": "ゴミ箱",
       "trashHint": "削除したプロファイルを復元",
@@ -3122,7 +3126,7 @@
       "stopProfile": "{{name}} を停止",
       "profileInfo": "情報：{{name}}",
       "createProfile": "プロファイルを作成",
-      "about": "Donut Browser について",
+      "about": "Mochi Browser について",
       "agentChat": "新しいエージェントチャット",
       "showWindow": "{{name}} のウィンドウを表示",
       "sortIntoGroups": "グループに整理"
@@ -3238,13 +3242,13 @@
     "tilesReset": "タイルを標準サイズに（グリッド）"
   },
   "closeConfirm": {
-    "title": "Donut Browser を閉じますか？",
+    "title": "Mochi Browser を閉じますか？",
     "description": "Donut をシステムトレイで実行し続けますか、それとも終了しますか？",
     "minimize": "トレイに格納",
     "quit": "終了"
   },
   "tray": {
-    "show": "Donut Browser を表示",
+    "show": "Mochi Browser を表示",
     "quit": "終了"
   },
   "onboarding": {
@@ -3254,7 +3258,7 @@
     }
   },
   "welcome": {
-    "title": "Donut Browser へようこそ",
+    "title": "Mochi Browser へようこそ",
     "tagline": "プロファイルごとに専用のフィンガープリント、Cookie、プロキシがあります。",
     "skip": "スキップ",
     "next": "次へ",
@@ -5590,7 +5594,7 @@
     "waiting": "対応待ち: {{count}}",
     "syncStopped": "同期が停止しました",
     "browserQuit": "ブラウザが起動直後に終了しました",
-    "logoLabel": "Donut Browser ロゴ: {{what}}"
+    "logoLabel": "Mochi Browser ロゴ: {{what}}"
   },
   "teamRequests": {
     "ask": "使用を依頼",

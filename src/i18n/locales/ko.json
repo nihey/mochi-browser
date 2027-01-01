@@ -117,12 +117,12 @@
       "title": "기본 브라우저",
       "setAsDefault": "기본 브라우저로 설정",
       "description": "웹 링크가 Donut에서 열리고, 링크마다 사용할 프로필을 선택합니다.",
-      "setSuccess": "이제 Donut Browser가 기본 브라우저입니다",
+      "setSuccess": "이제 Mochi Browser가 기본 브라우저입니다",
       "setFailed": "기본 브라우저를 설정하지 못했습니다",
       "finishInSystemSettings": "Windows 설정에서 완료하세요",
-      "finishInSystemSettingsDescription": "Windows 설정이 열려 있습니다. '웹 브라우저'에서 Donut Browser를 선택하세요.",
-      "isDefault": "Donut Browser가 기본 브라우저입니다",
-      "notDefault": "Donut Browser가 기본 브라우저가 아닙니다"
+      "finishInSystemSettingsDescription": "Windows 설정이 열려 있습니다. '웹 브라우저'에서 Mochi Browser를 선택하세요.",
+      "isDefault": "Mochi Browser가 기본 브라우저입니다",
+      "notDefault": "Mochi Browser가 기본 브라우저가 아닙니다"
     },
     "permissions": {
       "title": "시스템 권한",
@@ -301,7 +301,7 @@
     "searchPlaceholder": "프로필 검색...",
     "clearSearch": "검색 지우기",
     "newProfile": "새로 만들기",
-    "donutLogo": "Donut Browser 로고",
+    "donutLogo": "Mochi Browser 로고",
     "scrollGroupsLeft": "그룹 왼쪽으로 스크롤",
     "scrollGroupsRight": "그룹 오른쪽으로 스크롤",
     "allGroups": "모든 그룹"
@@ -526,6 +526,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "시스템 Chromium 사용",
+    "chromiumHint": "프로필마다 쿠키와 저장 공간이 분리됩니다. 사이트에는 실제 브라우저와 기기가 표시됩니다. Wayfern 지문은 사용할 수 없습니다.",
     "antiDetect": {
       "title": "안티디텍트 브라우저",
       "description": "탐지 방지 기능이 있는 브라우저를 선택하세요"
@@ -2195,15 +2197,15 @@
   "permissionDialog": {
     "titleMicrophone": "마이크 액세스가 필요합니다",
     "titleCamera": "카메라 액세스가 필요합니다",
-    "descMicrophone": "프로필의 웹사이트가 마이크를 쓰려면 Donut Browser에 마이크 액세스가 필요합니다. 각 웹사이트는 사용하기 전에 먼저 묻습니다.",
-    "descCamera": "프로필의 웹사이트가 카메라를 쓰려면 Donut Browser에 카메라 액세스가 필요합니다. 각 웹사이트는 사용하기 전에 먼저 묻습니다.",
-    "notGrantedMicrophone": "Donut Browser가 아직 마이크를 사용할 수 없습니다. 아래 버튼을 클릭해 허용하세요.",
-    "notGrantedCamera": "Donut Browser가 아직 카메라를 사용할 수 없습니다. 아래 버튼을 클릭해 허용하세요.",
+    "descMicrophone": "프로필의 웹사이트가 마이크를 쓰려면 Mochi Browser에 마이크 액세스가 필요합니다. 각 웹사이트는 사용하기 전에 먼저 묻습니다.",
+    "descCamera": "프로필의 웹사이트가 카메라를 쓰려면 Mochi Browser에 카메라 액세스가 필요합니다. 각 웹사이트는 사용하기 전에 먼저 묻습니다.",
+    "notGrantedMicrophone": "Mochi Browser가 아직 마이크를 사용할 수 없습니다. 아래 버튼을 클릭해 허용하세요.",
+    "notGrantedCamera": "Mochi Browser가 아직 카메라를 사용할 수 없습니다. 아래 버튼을 클릭해 허용하세요.",
     "cancelButton": "취소",
     "grantAccessButton": "액세스 허용",
     "requestFailed": "권한 요청 실패",
-    "stillNotGrantedMicrophone": "Donut Browser가 여전히 마이크를 사용할 수 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 마이크에서 켜세요.",
-    "stillNotGrantedCamera": "Donut Browser가 여전히 카메라를 사용할 수 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 카메라에서 켜세요.",
+    "stillNotGrantedMicrophone": "Mochi Browser가 여전히 마이크를 사용할 수 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 마이크에서 켜세요.",
+    "stillNotGrantedCamera": "Mochi Browser가 여전히 카메라를 사용할 수 없습니다. 시스템 설정 → 개인정보 보호 및 보안 → 카메라에서 켜세요.",
     "grantedToastMicrophone": "마이크 액세스가 허용되었습니다",
     "grantedToastCamera": "카메라 액세스가 허용되었습니다"
   },
@@ -2372,7 +2374,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Donut Browser 업데이트 실패",
+      "updateFailed": "Mochi Browser 업데이트 실패",
       "restartFailed": "재시작 실패",
       "updateReady": "업데이트 준비됨, 적용하려면 재시작하세요",
       "manualDownloadRequired": "수동 다운로드 필요",
@@ -2462,6 +2464,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Chromium을 설치하거나 DONUT_CHROMIUM_PATH에 실행 파일의 절대 경로를 지정하세요.",
+    "systemChromiumFailed": "Chromium을 시작할 수 없습니다. 설치 상태를 확인하고 다시 시도하세요.",
     "incorrectPassword": "잘못된 비밀번호",
     "lockedOut": "잘못된 시도가 너무 많습니다. {{duration}} 후에 다시 시도하세요.",
     "lockedOutDuration": {
@@ -2531,12 +2535,12 @@
     "dnsRulesSaveFailed": "DNS 규칙을 저장하지 못했습니다.",
     "dnsRulesExportFailed": "DNS 규칙을 내보내지 못했습니다.",
     "fingerprintMatchFailed": "핑거프린트를 프록시에 맞추지 못했습니다.",
-    "proxySidecarVersionMismatch": "Donut Browser 파일에 서로 다른 버전이 섞여 있습니다. 최신 업데이트를 다시 설치하세요. 프로필에는 영향이 없습니다.",
+    "proxySidecarVersionMismatch": "Mochi Browser 파일에 서로 다른 버전이 섞여 있습니다. 최신 업데이트를 다시 설치하세요. 프로필에는 영향이 없습니다.",
     "proxySidecarNotResponding": "Donut 프록시 도우미(donut-proxy)가 {{seconds}}초 안에 끝나지 않았습니다. 백신 프로그램이 막고 있을 수 있습니다. 백신 프로그램에서 donut-proxy를 허용한 뒤 다시 시도하세요.",
     "wayfernNotResponding": "Wayfern이 시작되었지만 {{seconds}}초 안에 응답하지 않았습니다. 백신 프로그램이 막고 있거나 창을 열지 못했을 수 있습니다. 백신 프로그램에서 Wayfern을 허용한 뒤 다시 시도하세요.",
     "updateProfilesRunning": "업데이트를 설치하기 전에 실행 중인 모든 프로필을 중지하세요.",
-    "updatePreparationFailed": "Donut Browser가 백그라운드 네트워크 프로세스를 안전하게 중지하지 못했습니다. 컴퓨터를 다시 시작한 후 업데이트를 다시 시도하세요.",
-    "portableUpdateFailed": "Donut Browser가 포터블 폴더의 파일을 교체하지 못해 현재 버전을 유지합니다. 이 폴더의 파일을 사용하는 프로그램을 닫은 후 다시 재시작하세요.",
+    "updatePreparationFailed": "Mochi Browser가 백그라운드 네트워크 프로세스를 안전하게 중지하지 못했습니다. 컴퓨터를 다시 시작한 후 업데이트를 다시 시도하세요.",
+    "portableUpdateFailed": "Mochi Browser가 포터블 폴더의 파일을 교체하지 못해 현재 버전을 유지합니다. 이 폴더의 파일을 사용하는 프로그램을 닫은 후 다시 재시작하세요.",
     "wayfernTermsRequired": "Wayfern을 사용하려면 Wayfern 이용 약관에 동의하세요.",
     "apiPortUnavailable": "API 서버에서 사용 가능한 포트를 찾지 못했습니다.",
     "localApiRequestGone": "프로그램이 더 이상 응답을 기다리지 않습니다. 다시 요청하게 하세요.",
@@ -2951,7 +2955,7 @@
       "importProfileHint": "다른 도구에서 프로필 가져오기",
       "keyboardShortcuts": "키보드 단축키",
       "keyboardShortcutsHint": "모든 단축키 보기",
-      "about": "Donut Browser 정보",
+      "about": "Mochi Browser 정보",
       "aboutHint": "버전 및 앱 정보",
       "trash": "휴지통",
       "trashHint": "삭제한 프로필 복원",
@@ -3122,7 +3126,7 @@
       "stopProfile": "{{name}} 중지",
       "profileInfo": "정보: {{name}}",
       "createProfile": "프로필 생성",
-      "about": "Donut Browser 정보",
+      "about": "Mochi Browser 정보",
       "agentChat": "새 에이전트 채팅",
       "showWindow": "{{name}} 창 표시",
       "sortIntoGroups": "그룹으로 정리"
@@ -3238,13 +3242,13 @@
     "tilesReset": "타일 기본 크기 (격자)"
   },
   "closeConfirm": {
-    "title": "Donut Browser를 닫을까요?",
+    "title": "Mochi Browser를 닫을까요?",
     "description": "Donut을 시스템 트레이에서 계속 실행할까요, 아니면 종료할까요?",
     "minimize": "트레이로 최소화",
     "quit": "종료"
   },
   "tray": {
-    "show": "Donut Browser 표시",
+    "show": "Mochi Browser 표시",
     "quit": "종료"
   },
   "onboarding": {
@@ -3254,7 +3258,7 @@
     }
   },
   "welcome": {
-    "title": "Donut Browser에 오신 것을 환영합니다",
+    "title": "Mochi Browser에 오신 것을 환영합니다",
     "tagline": "프로필마다 고유한 핑거프린트, 쿠키, 프록시가 있습니다.",
     "skip": "건너뛰기",
     "next": "다음",
@@ -5590,7 +5594,7 @@
     "waiting": "기다리는 항목: {{count}}",
     "syncStopped": "동기화가 멈췄습니다",
     "browserQuit": "브라우저가 실행 직후 종료되었습니다",
-    "logoLabel": "Donut Browser 로고: {{what}}"
+    "logoLabel": "Mochi Browser 로고: {{what}}"
   },
   "teamRequests": {
     "ask": "사용 요청",

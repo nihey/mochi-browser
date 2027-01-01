@@ -117,12 +117,12 @@
       "title": "Navegador padrão",
       "setAsDefault": "Definir como navegador padrão",
       "description": "Os links da web abrem no Donut, e você escolhe o perfil para cada um.",
-      "setSuccess": "O Donut Browser agora é o seu navegador padrão",
+      "setSuccess": "O Mochi Browser agora é o seu navegador padrão",
       "setFailed": "Não foi possível definir o navegador padrão",
       "finishInSystemSettings": "Conclua nas Configurações do Windows",
-      "finishInSystemSettingsDescription": "As Configurações do Windows estão abertas. Escolha o Donut Browser em Navegador da Web.",
-      "isDefault": "O Donut Browser é o seu navegador padrão",
-      "notDefault": "O Donut Browser não é o seu navegador padrão"
+      "finishInSystemSettingsDescription": "As Configurações do Windows estão abertas. Escolha o Mochi Browser em Navegador da Web.",
+      "isDefault": "O Mochi Browser é o seu navegador padrão",
+      "notDefault": "O Mochi Browser não é o seu navegador padrão"
     },
     "permissions": {
       "title": "Permissões do sistema",
@@ -302,7 +302,7 @@
     "searchPlaceholder": "Pesquisar perfis...",
     "clearSearch": "Limpar pesquisa",
     "newProfile": "Novo",
-    "donutLogo": "Logotipo do Donut Browser",
+    "donutLogo": "Logotipo do Mochi Browser",
     "scrollGroupsLeft": "Rolar grupos para a esquerda",
     "scrollGroupsRight": "Rolar grupos para a direita",
     "allGroups": "Todos os grupos"
@@ -527,6 +527,8 @@
     }
   },
   "createProfile": {
+    "systemChromium": "Usar o Chromium do sistema",
+    "chromiumHint": "Cada perfil tem cookies e armazenamento separados. Os sites veem seu navegador e dispositivo reais. As impressões digitais do Wayfern ficam indisponíveis.",
     "antiDetect": {
       "title": "Navegador antidetecção",
       "description": "Escolha um navegador antidetecção"
@@ -2214,15 +2216,15 @@
   "permissionDialog": {
     "titleMicrophone": "Acesso ao microfone necessário",
     "titleCamera": "Acesso à câmera necessário",
-    "descMicrophone": "O Donut Browser precisa do seu microfone para que os sites nos seus perfis possam usá-lo. Cada site ainda pergunta antes.",
-    "descCamera": "O Donut Browser precisa da sua câmera para que os sites nos seus perfis possam usá-la. Cada site ainda pergunta antes.",
-    "notGrantedMicrophone": "O Donut Browser ainda não pode usar seu microfone. Clique no botão abaixo para permitir.",
-    "notGrantedCamera": "O Donut Browser ainda não pode usar sua câmera. Clique no botão abaixo para permitir.",
+    "descMicrophone": "O Mochi Browser precisa do seu microfone para que os sites nos seus perfis possam usá-lo. Cada site ainda pergunta antes.",
+    "descCamera": "O Mochi Browser precisa da sua câmera para que os sites nos seus perfis possam usá-la. Cada site ainda pergunta antes.",
+    "notGrantedMicrophone": "O Mochi Browser ainda não pode usar seu microfone. Clique no botão abaixo para permitir.",
+    "notGrantedCamera": "O Mochi Browser ainda não pode usar sua câmera. Clique no botão abaixo para permitir.",
     "cancelButton": "Cancelar",
     "grantAccessButton": "Conceder acesso",
     "requestFailed": "Falha ao solicitar permissão",
-    "stillNotGrantedMicrophone": "O Donut Browser ainda não consegue usar seu microfone. Ative-o em Ajustes do Sistema → Privacidade e Segurança → Microfone.",
-    "stillNotGrantedCamera": "O Donut Browser ainda não consegue usar sua câmera. Ative-a em Ajustes do Sistema → Privacidade e Segurança → Câmera.",
+    "stillNotGrantedMicrophone": "O Mochi Browser ainda não consegue usar seu microfone. Ative-o em Ajustes do Sistema → Privacidade e Segurança → Microfone.",
+    "stillNotGrantedCamera": "O Mochi Browser ainda não consegue usar sua câmera. Ative-a em Ajustes do Sistema → Privacidade e Segurança → Câmera.",
     "grantedToastMicrophone": "Acesso ao microfone concedido",
     "grantedToastCamera": "Acesso à câmera concedido"
   },
@@ -2391,7 +2393,7 @@
   },
   "appUpdate": {
     "toast": {
-      "updateFailed": "Falha ao atualizar o Donut Browser",
+      "updateFailed": "Falha ao atualizar o Mochi Browser",
       "restartFailed": "Falha ao reiniciar",
       "updateReady": "Atualização pronta, reinicie para aplicar",
       "manualDownloadRequired": "Download manual necessário",
@@ -2481,6 +2483,8 @@
     }
   },
   "backendErrors": {
+    "systemChromiumMissing": "Instale o Chromium ou defina DONUT_CHROMIUM_PATH com o caminho absoluto do executável.",
+    "systemChromiumFailed": "Não foi possível iniciar o Chromium. Verifique a instalação do Chromium e tente novamente.",
     "incorrectPassword": "Senha incorreta",
     "lockedOut": "Tentativas incorretas demais. Tente novamente em {{duration}}.",
     "lockedOutDuration": {
@@ -2550,12 +2554,12 @@
     "dnsRulesSaveFailed": "Falha ao salvar as regras DNS.",
     "dnsRulesExportFailed": "Falha ao exportar as regras DNS.",
     "fingerprintMatchFailed": "Não foi possível ajustar a impressão digital ao proxy.",
-    "proxySidecarVersionMismatch": "Alguns arquivos do Donut Browser são de versões diferentes. Instale a atualização mais recente de novo. Seus perfis não são afetados.",
+    "proxySidecarVersionMismatch": "Alguns arquivos do Mochi Browser são de versões diferentes. Instale a atualização mais recente de novo. Seus perfis não são afetados.",
     "proxySidecarNotResponding": "O assistente de proxy do Donut (donut-proxy) não terminou em {{seconds}} segundos. Seu antivírus pode estar bloqueando-o. Permita o donut-proxy nele e tente novamente.",
     "wayfernNotResponding": "O Wayfern iniciou, mas não respondeu em {{seconds}} segundos. Seu antivírus pode estar bloqueando-o, ou ele não conseguiu abrir a janela. Permita o Wayfern no seu antivírus e tente novamente.",
     "updateProfilesRunning": "Pare todos os perfis em execução antes de instalar a atualização.",
-    "updatePreparationFailed": "O Donut Browser não conseguiu encerrar com segurança um processo de rede em segundo plano. Reinicie o computador e tente atualizar novamente.",
-    "portableUpdateFailed": "O Donut Browser não conseguiu substituir os arquivos na pasta portátil e manteve a versão atual. Feche os programas que usam arquivos dessa pasta e reinicie novamente.",
+    "updatePreparationFailed": "O Mochi Browser não conseguiu encerrar com segurança um processo de rede em segundo plano. Reinicie o computador e tente atualizar novamente.",
+    "portableUpdateFailed": "O Mochi Browser não conseguiu substituir os arquivos na pasta portátil e manteve a versão atual. Feche os programas que usam arquivos dessa pasta e reinicie novamente.",
     "wayfernTermsRequired": "Aceite os Termos e Condições da Wayfern para usar o Wayfern.",
     "apiPortUnavailable": "O servidor da API não encontrou uma porta disponível.",
     "localApiRequestGone": "O programa não espera mais uma resposta. Faça com que ele peça de novo.",
@@ -2971,7 +2975,7 @@
       "importProfileHint": "Trazer perfis de outra ferramenta",
       "keyboardShortcuts": "Atalhos de teclado",
       "keyboardShortcutsHint": "Ver todos os atalhos",
-      "about": "Sobre o Donut Browser",
+      "about": "Sobre o Mochi Browser",
       "aboutHint": "Versão e informações do aplicativo",
       "trash": "Lixeira",
       "trashHint": "Restaurar perfis excluídos",
@@ -3142,7 +3146,7 @@
       "stopProfile": "Parar {{name}}",
       "profileInfo": "Informações: {{name}}",
       "createProfile": "Criar perfil",
-      "about": "Sobre o Donut Browser",
+      "about": "Sobre o Mochi Browser",
       "agentChat": "Novo chat com o agente",
       "showWindow": "Mostrar a janela de {{name}}",
       "sortIntoGroups": "Organizar em grupos"
@@ -3258,13 +3262,13 @@
     "tilesReset": "Blocos normais (grade)"
   },
   "closeConfirm": {
-    "title": "Fechar Donut Browser?",
+    "title": "Fechar Mochi Browser?",
     "description": "Manter o Donut na bandeja do sistema ou sair?",
     "minimize": "Minimizar para a bandeja",
     "quit": "Sair"
   },
   "tray": {
-    "show": "Mostrar Donut Browser",
+    "show": "Mostrar Mochi Browser",
     "quit": "Sair"
   },
   "onboarding": {
@@ -3274,7 +3278,7 @@
     }
   },
   "welcome": {
-    "title": "Boas-vindas ao Donut Browser",
+    "title": "Boas-vindas ao Mochi Browser",
     "tagline": "Cada perfil tem sua própria impressão digital, cookies e proxy.",
     "skip": "Pular",
     "next": "Próximo",
@@ -5647,7 +5651,7 @@
     "waiting": "À sua espera: {{count}}",
     "syncStopped": "Sincronização parada",
     "browserQuit": "Um navegador fechou logo após iniciar",
-    "logoLabel": "Logotipo do Donut Browser: {{what}}"
+    "logoLabel": "Logotipo do Mochi Browser: {{what}}"
   },
   "teamRequests": {
     "ask": "Pedir o perfil",

@@ -283,6 +283,9 @@ test("profile creation stays compact and saves basic, protected, and ephemeral p
           )) === "false",
         { description: "More options closes" },
       );
+      // Escape returns focus to More options. Move away so its tooltip
+      // doesn't cover the OS picker while WebDriver checks the next click.
+      await app.clickSelector("#profile-name");
       await app.capture("profile-create-compact-wide");
       // The device's operating system is chosen on the dialog itself. Without
       // Pro, only this computer's system can be picked.
@@ -3613,7 +3616,7 @@ test("About exposes a searchable, responsive third-party license inventory", asy
         app.execute(`return Boolean(document.querySelector("[role='menu']"));`),
       { description: "More menu" },
     );
-    await app.clickText("About Donut Browser", {
+    await app.clickText(en.rail.more.about, {
       exact: false,
       roles: ["menuitem"],
     });
@@ -3713,7 +3716,7 @@ test("About exposes a searchable, responsive third-party license inventory", asy
     await app.waitFor(
       () =>
         app.execute(
-          `return document.querySelector("[role='dialog'] [data-slot='dialog-title']")?.textContent === "Donut Browser";`,
+          `return document.querySelector("[role='dialog'] [data-slot='dialog-title']")?.textContent === "Mochi Browser";`,
         ),
       { description: "About view after returning from licenses" },
     );
@@ -3994,7 +3997,10 @@ test("first-run onboarding is short, fits the window, and hands over to profile 
         en.createProfile.defaultName.replace("{{n}}", "1"),
       );
       assert.equal(name.selected, name.value.length, "typing replaces it");
-      assert.equal(await app.invoke("get_onboarding_completed"), true);
+      // The create dialog opens before the settings write has to finish.
+      await app.waitFor(() => app.invoke("get_onboarding_completed"), {
+        description: "onboarding completion saved",
+      });
       const chosen = await app.invoke("get_profiles_view");
       assert.deepEqual([chosen.view, chosen.undecided], ["grid", false]);
     },
@@ -4039,7 +4045,10 @@ test("the first profile gets one coach mark on its Launch button, and the page s
           ),
         { description: "the create dialog" },
       );
-      assert.equal(await app.invoke("get_onboarding_completed"), true);
+      // The create dialog opens before the settings write has to finish.
+      await app.waitFor(() => app.invoke("get_onboarding_completed"), {
+        description: "onboarding completion saved",
+      });
       await app.pressShortcut({ key: "Escape" });
       await app.waitFor(
         () => app.execute(`return !document.querySelector('#profile-name');`),

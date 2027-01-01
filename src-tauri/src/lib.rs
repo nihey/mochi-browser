@@ -76,6 +76,7 @@ fn clear_stale_browser_pids() {
   let Ok(profiles) = profile_manager.list_profiles() else {
     return;
   };
+  log::info!("Local profiles loaded count={}", profiles.len());
   for stale in with_stale_pid(profiles, proxy_storage::is_process_running) {
     let mut profile = stale.clone();
     profile.process_id = None;
@@ -2742,7 +2743,7 @@ pub fn run_with_builder(
       let shown_at_once = !headless && !main_window::HIDDEN_UNTIL_READY;
       #[allow(unused_variables)]
       let win_builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-        .title("Donut Browser")
+        .title("Mochi Browser")
         .inner_size(880.0, 500.0)
         .min_inner_size(640.0, 400.0)
         .resizable(true)

@@ -17,7 +17,7 @@ export const Logo = (props: React.SVGProps<SVGSVGElement>) => (
     viewBox="0 0 900 900"
     {...props}
   >
-    <title>Donut Browser</title>
+    <title>Mochi Browser</title>
     <path d={LOGO_PATHS[0]} />
     <path d={LOGO_PATHS[1]} />
   </svg>

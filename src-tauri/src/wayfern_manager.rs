@@ -1,3 +1,5 @@
+pub(crate) mod system_chromium;
+
 use crate::browser_output::{BrowserOutput, EXIT_OUTPUT_WAIT};
 use crate::browser_runner::BrowserRunner;
 use crate::profile::BrowserProfile;
@@ -3322,7 +3324,7 @@ impl WayfernManager {
   }
 
   #[allow(clippy::too_many_arguments)]
-  pub async fn launch_wayfern(
+  pub async fn launch_browser(
     &self,
     app_handle: &AppHandle,
     profile: &BrowserProfile,
@@ -3337,6 +3339,20 @@ impl WayfernManager {
     kind: LaunchKind,
     exit_ip: Option<&str>,
   ) -> Result<WayfernLaunchResult, Box<dyn std::error::Error + Send + Sync>> {
+    if profile.is_system_chromium() {
+      return self
+        .launch_system_chromium(
+          profile,
+          profile_path,
+          url,
+          proxy_url,
+          extension_paths,
+          remote_debugging_port,
+          headless,
+          kind,
+        )
+        .await;
+    }
     let custom_launch_args = match checked_launch_args(&config.launch_args).await {
       Ok(args) => args,
       Err(error) => {
@@ -3924,6 +3940,24 @@ impl WayfernManager {
       );
     }
 
+    self
+      .open_launch_pages(profile, port, &page_targets, &pages, restore_session)
+      .await;
+    Ok(
+      self
+        .register_browser(profile_path, process_id, port, url, stored_profile)
+        .await,
+    )
+  }
+
+  async fn open_launch_pages(
+    &self,
+    profile: &BrowserProfile,
+    port: u16,
+    page_targets: &[CdpTarget],
+    pages: &[&str],
+    restore_session: bool,
+  ) {
     for (index, page) in pages.iter().enumerate() {
       // The first page takes the window's first tab. Every other page, and
       // any page next to tabs the browser reopened (those are the user's),
@@ -3958,7 +3992,7 @@ impl WayfernManager {
       }
     }
 
-    for target in &page_targets {
+    for target in page_targets {
       if let Some(ws_url) = &target.websocket_debugger_url {
         let _ = self
           .send_cdp_command(ws_url, "Emulation.clearDeviceMetricsOverride", json!({}))
@@ -3979,7 +4013,16 @@ impl WayfernManager {
           .await;
       }
     }
+  }
 
+  async fn register_browser(
+    &self,
+    profile_path: &str,
+    process_id: Option<u32>,
+    port: u16,
+    url: Option<&str>,
+    stored_profile: Option<BrowserProfile>,
+  ) -> WayfernLaunchResult {
     let id = uuid::Uuid::new_v4().to_string();
     let instance = WayfernInstance {
       process_id,
@@ -3991,14 +4034,14 @@ impl WayfernManager {
     let mut inner = self.inner.lock().await;
     inner.instances.insert(id.clone(), instance);
 
-    Ok(WayfernLaunchResult {
+    WayfernLaunchResult {
       id,
       processId: process_id,
       profilePath: Some(profile_path.to_string()),
       url: url.map(|s| s.to_string()),
       cdp_port: Some(port),
       stored_profile,
-    })
+    }
   }
 
   pub async fn stop_wayfern(
@@ -4374,7 +4417,7 @@ impl WayfernManager {
     }
 
     self
-      .launch_wayfern(
+      .launch_browser(
         app_handle,
         profile,
         &profile_path_str,

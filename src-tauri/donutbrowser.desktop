@@ -1,11 +1,11 @@
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Donut
-Name[en]=Donut
+Name=Mochi Browser
+Name[en]=Mochi Browser
 GenericName=Web Browser
-X-GNOME-FullName=Donut
-Comment=Open source anti-detect browser
+X-GNOME-FullName=Mochi Browser
+Comment=Local browser profiles for Chromium and Wayfern
 Exec=donutbrowser %u
 Icon=donutbrowser
 StartupNotify=true
