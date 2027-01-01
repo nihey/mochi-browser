@@ -4040,7 +4040,7 @@
       "showWindow": "Show window",
       "handBack": "Hand back",
       "handBackPlaceholder": "For example: I signed in, you can continue.",
-      "takeOver": "Take over",
+      "takeOver": "Take control",
       "takeOverPlaceholder": "For example: I am fixing this profile, skip it for now.",
       "note": "Send a note",
       "noteOptional": "Note for the agent (optional)"

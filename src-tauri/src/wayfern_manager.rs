@@ -4200,10 +4200,28 @@ impl WayfernManager {
     Ok(())
   }
 
+  /// External clients of a private display use a pausable port. Internal
+  /// browser operations (including Stop) always keep the actual port.
+  pub(crate) async fn automation_port(&self, port: u16) -> std::io::Result<u16> {
+    #[cfg(target_os = "linux")]
+    if let Some(instance) = self
+      .inner
+      .lock()
+      .await
+      .instances
+      .values_mut()
+      .find(|instance| instance.cdp_port == Some(port))
+    {
+      return instance.display.automation_port(port);
+    }
+    Ok(port)
+  }
+
   pub(crate) async fn show_private_window(
     &self,
     id: &str,
     label: &str,
+    controls: &display::ControlLabels,
     hide: bool,
   ) -> Option<Result<(), String>> {
     self
@@ -4212,7 +4230,7 @@ impl WayfernManager {
       .await
       .instances
       .values()
-      .find_map(|instance| instance.display.show(id, label, hide))
+      .find_map(|instance| instance.display.show(id, label, controls, hide))
   }
 
   pub(crate) async fn revealable_pids(&self) -> std::collections::HashSet<u32> {

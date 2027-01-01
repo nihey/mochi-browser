@@ -1,5 +1,7 @@
 //! A separate nested X server per background profile. The only visible
 //! surface belongs to GTK. The browser can't map or activate that surface.
+use super::{automation::Automation, ControlLabels};
+use crate::agent_console::{self, WindowControl};
 use crate::profile::BrowserProfile;
 use gdkx11::{X11Screen, X11Window};
 use gtk::{gdk, glib, prelude::*};
@@ -15,7 +17,8 @@ use x11rb::protocol::xproto::{ConnectionExt, InputFocus};
 const XEPHYR: &str = "/usr/bin/Xephyr";
 
 enum Action {
-  Show(String),
+  Show(String, ControlLabels),
+  Control(WindowControl),
   Hide,
 }
 
@@ -30,6 +33,7 @@ pub(super) struct PrivateWindow {
   pub(super) profile_id: uuid::Uuid,
   display: String,
   host: Host,
+  automation: Option<Automation>,
   authority: tempfile::NamedTempFile,
   // Dropping a failed launch or removing a stopped instance reaps its display.
   _server: Child,
@@ -53,13 +57,14 @@ impl PrivateWindow {
     if !std::path::Path::new(XEPHYR).is_file() {
       return Err(io::Error::other("Xephyr is not installed"));
     }
+    let profile_id = profile.id.to_string();
     let name = profile.name.replace(['\0', '\n', '\r'], " ");
     let color = label_color(profile.window_color.as_deref(), &profile.id);
     let (tx, rx) = oneshot::channel();
     // GTK objects stay on the main thread. If the launch is cancelled the
     // last channel sender drops and the (still hidden) host closes.
     glib::idle_add_once(move || {
-      let _ = tx.send(make_host(&name, &color));
+      let _ = tx.send(make_host(profile_id, &name, &color));
     });
     let host = tokio::time::timeout(Duration::from_secs(8), rx)
       .await
@@ -107,6 +112,7 @@ impl PrivateWindow {
       profile_id: profile.id,
       display: format!(":{number}"),
       host,
+      automation: None,
       authority,
       _server: server,
     })
@@ -129,11 +135,26 @@ impl PrivateWindow {
       ));
   }
 
-  pub(super) fn show(&self, label: &str, hide: bool) -> Result<(), String> {
+  pub(super) fn automation_port(&mut self, port: u16) -> io::Result<u16> {
+    if let Some(gate) = &self.automation {
+      return Ok(gate.port);
+    }
+    let gate = Automation::start(self.profile_id.to_string(), port)?;
+    let port = gate.port;
+    self.automation = Some(gate);
+    Ok(port)
+  }
+
+  pub(super) fn show(
+    &self,
+    label: &str,
+    controls: &ControlLabels,
+    hide: bool,
+  ) -> Result<(), String> {
     let action = if hide {
       Action::Hide
     } else {
-      Action::Show(label.replace('\0', ""))
+      Action::Show(label.replace('\0', ""), controls.clone())
     };
     self
       .host
@@ -168,7 +189,19 @@ fn focus_display(parent: u32) {
   }
 }
 
-fn make_host(name: &str, color: &str) -> io::Result<Host> {
+async fn change_control(id: String, expected: WindowControl) -> Result<(), String> {
+  // A stale click must never hand back a newly arrived request.
+  if agent_console::window_control(&id) != expected {
+    return Ok(());
+  }
+  match expected {
+    WindowControl::Available => agent_console::take_over_profile(id, None).await.map(|_| ()),
+    WindowControl::Held | WindowControl::Help => agent_console::hand_back_profile(id, None).await,
+    WindowControl::AllPaused => Ok(()),
+  }
+}
+
+fn make_host(profile_id: String, name: &str, color: &str) -> io::Result<Host> {
   let missing = || io::Error::other("An X11 desktop is required");
   let display = gdk::Display::default().ok_or_else(missing)?;
   let screen = display
@@ -217,8 +250,14 @@ fn make_host(name: &str, color: &str) -> io::Result<Host> {
     .add_provider(&css, gtk::STYLE_PROVIDER_PRIORITY_APPLICATION);
   let hide = gtk::Button::with_label("Hide");
   hide.set_focus_on_click(false);
+  let control = gtk::Button::with_label("Take control");
+  control.set_focus_on_click(false);
+  let status = gtk::Label::new(None);
+  status.set_ellipsize(gtk::pango::EllipsizeMode::End);
   bar.pack_start(&label, false, true, 5);
   bar.pack_end(&hide, false, false, 3);
+  bar.pack_end(&control, false, false, 0);
+  bar.pack_end(&status, false, true, 4);
   let area = gtk::DrawingArea::new();
   area.set_visual(Some(visual.upcast_ref()));
   area.set_size_request(
@@ -254,15 +293,54 @@ fn make_host(name: &str, color: &str) -> io::Result<Host> {
     }
   });
   let (actions, mut incoming) = mpsc::unbounded_channel();
+  let state = std::rc::Rc::new(std::cell::Cell::new(WindowControl::Available));
+  let shown = state.clone();
+  // A weak sender ensures that stopping the browser drops the last sender.
+  let clicks = actions.downgrade();
+  control.connect_clicked(move |button| {
+    if let Some(sender) = clicks.upgrade() {
+      button.set_sensitive(false);
+      let _ = sender.send(Action::Control(shown.get()));
+    }
+  });
   glib::MainContext::default().spawn_local(async move {
-    while let Some(action) = incoming.recv().await {
-      match action {
-        Action::Show(text) => {
-          hide.set_label(&text);
-          window.show();
-          window.present();
-        }
-        Action::Hide => window.hide(),
+    let mut changes = agent_console::changes();
+    let mut labels = ControlLabels::default();
+    loop {
+      let mut failed = false;
+      tokio::select! {
+        action = incoming.recv() => match action {
+          Some(Action::Show(text, translated)) => {
+            labels = translated;
+            hide.set_label(&text);
+            window.show();
+            window.present();
+          }
+          Some(Action::Hide) => window.hide(),
+          Some(Action::Control(expected)) => {
+            let result = tauri::async_runtime::spawn(change_control(profile_id.clone(), expected)).await;
+            failed = !matches!(result, Ok(Ok(())));
+          }
+          None => break,
+        },
+        _ = changes.changed() => {}
+      }
+      let current = agent_console::window_control(&profile_id);
+      state.set(current);
+      let (text, hint) = match current {
+        WindowControl::Available => (&labels.take, ""),
+        WindowControl::Held => (&labels.resume, labels.held.as_str()),
+        WindowControl::Help => (&labels.hand_back, labels.held.as_str()),
+        WindowControl::AllPaused => (&labels.paused, ""),
+      };
+      control.set_label(&text.replace('\0', ""));
+      control.set_sensitive(current != WindowControl::AllPaused);
+      let hint = if failed { &labels.error } else { hint };
+      status.set_text(&hint.replace('\0', ""));
+      if current == WindowControl::Held {
+        control.style_context().add_class("suggested-action");
+      } else {
+        control.style_context().remove_class("suggested-action");
       }
     }
     window.disconnect(close);

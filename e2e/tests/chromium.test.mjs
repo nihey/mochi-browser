@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import test from "node:test";
 import en from "../../src/i18n/locales/en.json" with { type: "json" };
@@ -237,6 +237,127 @@ async function checkBackground(app, profile) {
   }
 }
 
+// Xvfb only. Exercise the real GTK buttons when xdotool is installed.
+// The agent console can also take control and release it independently.
+async function checkTakeover(app, profile, port, cdp, requestRun) {
+  const args = { profileId: profile.id };
+  const endpoint = await app.invoke("get_profile_debug_endpoint", args);
+  assert.equal(endpoint.port, port);
+  assert.equal(new URL(endpoint.ws_url).port, String(port));
+  const held = async () =>
+    (await app.invoke("get_agent_console")).holds.some(
+      (hold) => hold.profile_id === profile.id,
+    );
+  const pointer = (...commands) => {
+    const info = execFileSync(
+      "xwininfo",
+      ["-name", `${profile.name} — Mochi Browser`],
+      { encoding: "utf8" },
+    );
+    const id = info.match(/Window id: (0x\w+)/)[1];
+    const width = Number(info.match(/Width: (\d+)/)[1]);
+    execFileSync("xdotool", [
+      "windowfocus",
+      id,
+      "mousemove",
+      "--window",
+      id,
+      ...(commands.length
+        ? commands
+        : [String(width - 110), "22", "click", "1"]),
+    ]);
+  };
+  const buttons = spawnSync("xdotool", ["version"]).status === 0;
+  await app.invoke("show_profile_window", args);
+  await app.waitFor(() => desktopState(profile) === "IsViewable");
+  assert.equal(await held(), false, "Show leaves automation running");
+  const second = await CdpClient.connect(port);
+  try {
+    if (buttons) {
+      // A wide target avoids depending on the browser's toolbar height.
+      await cdp.evaluate(`document.querySelector("#fixture-input").style.cssText =
+        "position:fixed;inset:0;width:100%;height:100%;font-size:24px"`);
+      pointer();
+    } else await app.invoke("take_over_profile", args);
+    await app.waitFor(held, { description: "the person has control" });
+    for (const route of ["run", "open-url", "kill"]) {
+      const refused = await requestRun(route);
+      assert.equal(refused.status, 409);
+      assert.equal((await refused.json()).code, "PROFILE_HELD_BY_HUMAN");
+    }
+    if (buttons) pointer("200", "400", "click", "1", "type", "Manual input");
+
+    // A held profile must never block the DevTools port of a different one.
+    const {
+      created: [brave],
+    } = await app.invoke("bulk_create_profiles", {
+      settings: {},
+      name: "Independent",
+      count: 1,
+      localEngine: "system-brave",
+    });
+    const other = await app.invoke("launch_browser_profile", {
+      profile: brave,
+      background: true,
+      url: `${process.env.DONUT_E2E_FIXTURE_URL}/local-storage`,
+    });
+    let separate;
+    try {
+      const debug = await app.invoke("get_profile_debug_endpoint", {
+        profileId: brave.id,
+      });
+      separate = await CdpClient.connect(debug.port);
+      assert.equal(await separate.evaluate("navigator.brave.isBrave()"), true);
+    } finally {
+      separate?.close();
+      await app.invoke("kill_browser_profile", { profile: other });
+    }
+
+    let completed = 0;
+    const commands = [cdp, second].map((client) =>
+      client.evaluate("window.sessionMarker").then((value) => {
+        completed++;
+        return value;
+      }),
+    );
+    await app.invoke("show_profile_window", { ...args, hide: true });
+    await app.waitFor(() => desktopState(profile) === "IsUnMapped");
+    assert.equal(await held(), true, "hiding keeps the hold");
+    await app.invoke("show_profile_window", args);
+    await app.waitFor(() => desktopState(profile) === "IsViewable");
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    assert.equal(completed, 0, "both existing DevTools clients are paused");
+    if (buttons) pointer();
+    else await app.invoke("hand_back_profile", args);
+    await app.waitFor(async () => !(await held()), {
+      description: "Resume returns control to automation",
+    });
+    await app.waitFor(() => completed === 2, {
+      description: "both DevTools clients resume without reconnecting",
+    });
+    assert.deepEqual(await Promise.all(commands), [
+      "uninterrupted",
+      "uninterrupted",
+    ]);
+    if (buttons) {
+      assert.equal(
+        await cdp.evaluate('document.querySelector("#fixture-input").value'),
+        "Manual input",
+      );
+    }
+    await app.invoke("take_over_profile", args);
+    await app.invoke("set_agents_paused", { paused: true });
+    await app.invoke("hand_back_profile", args);
+    const refused = await requestRun();
+    assert.equal(refused.status, 409);
+    assert.equal((await refused.json()).code, "AGENT_PAUSED");
+    await app.invoke("set_agents_paused", { paused: false });
+    await app.invoke("show_profile_window", { ...args, hide: true });
+  } finally {
+    second.close();
+  }
+}
+
 test("automation stays off the desktop and a regular Run still opens a window", async () => {
   const cloud = await teamCloud({ roles: { ann: "owner" } });
   try {
@@ -361,6 +482,13 @@ test("automation stays off the desktop and a regular Run still opens a window", 
               assert.equal(desktopState(profile), "IsUnMapped");
               await cdp.evaluate('window.sessionMarker = "uninterrupted"');
               const pid = (await current()).process_id;
+              await checkTakeover(
+                app,
+                profile,
+                info.remote_debugging_port,
+                cdp,
+                requestRun,
+              );
               for (const hide of [false, true, false, true]) {
                 await app.invoke("show_profile_window", {
                   profileId: profile.id,
@@ -384,7 +512,12 @@ test("automation stays off the desktop and a regular Run still opens a window", 
           }
           const attached = await requestRun();
           assert.equal(attached.status, 200);
-          assert.equal((await attached.json()).attached, true);
+          const reattached = await attached.json();
+          assert.equal(reattached.attached, true);
+          assert.equal(
+            reattached.remote_debugging_port,
+            info.remote_debugging_port,
+          );
           await stop();
           await waitRunning(false);
           assert.equal((await requestRun("open-url")).status, 200);

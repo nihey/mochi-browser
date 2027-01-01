@@ -4,7 +4,34 @@ use crate::profile::BrowserProfile;
 use tokio::process::Command;
 
 #[cfg(target_os = "linux")]
+mod automation;
+#[cfg(target_os = "linux")]
 mod x11;
+
+#[derive(Clone, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub struct ControlLabels {
+  take: String,
+  resume: String,
+  held: String,
+  paused: String,
+  hand_back: String,
+  error: String,
+}
+
+impl Default for ControlLabels {
+  fn default() -> Self {
+    Self {
+      take: "Take control".into(),
+      resume: "Resume".into(),
+      held: "You control it".into(),
+      paused: "Agents are paused".into(),
+      hand_back: "Hand back".into(),
+      error: "Could not change control".into(),
+    }
+  }
+}
 
 #[derive(Debug, Copy, Clone, Default, PartialEq, Eq)]
 pub enum LaunchMode {
@@ -79,20 +106,29 @@ impl Display {
     false
   }
 
+  #[cfg(target_os = "linux")]
+  pub(super) fn automation_port(&mut self, port: u16) -> std::io::Result<u16> {
+    match self.window.as_mut() {
+      Some(window) => window.automation_port(port),
+      None => Ok(port),
+    }
+  }
+
   pub(super) fn show(
     &self,
     profile_id: &str,
     hide_label: &str,
+    controls: &ControlLabels,
     hide: bool,
   ) -> Option<Result<(), String>> {
     #[cfg(target_os = "linux")]
     if let Some(window) = &self.window {
       if window.profile_id.to_string() == profile_id {
-        return Some(window.show(hide_label, hide));
+        return Some(window.show(hide_label, controls, hide));
       }
     }
     #[cfg(not(target_os = "linux"))]
-    let _ = (profile_id, hide_label, hide);
+    let _ = (profile_id, hide_label, controls, hide);
     None
   }
 }

@@ -696,6 +696,16 @@ async fn run_turn(chat_id: String, turn_id: String) {
       chat.options,
     )
   };
+  let mut changes = crate::agent_console::changes();
+  while crate::agent_console::person_in_control(&profile_id) {
+    if turn_status(&chat_id, &turn_id) != Some(TaskStatus::Launching) {
+      return;
+    }
+    tokio::select! {
+      _ = changes.changed() => {}
+      _ = tokio::time::sleep(std::time::Duration::from_secs(2)) => {}
+    }
+  }
   let outcome: Result<(TurnKind, EngineLink, String), String> = async {
     let (profile, link) = link_for(&profile_id, &chat_id).await?;
     if let Some(task_id) = &prior {
@@ -763,6 +773,12 @@ async fn run_turn(chat_id: String, turn_id: String) {
           .and_then(|v| v.as_str().map(str::to_string))
           .unwrap_or_default()
       );
+      super::given::follow_person(
+        &profile_id,
+        || turn_status(&chat_id, &turn_id),
+        |action| control_agent_chat(chat_id.clone(), action.to_string()),
+      )
+      .await;
     }
     Err(code) => {
       log::warn!(
@@ -772,6 +788,12 @@ async fn run_turn(chat_id: String, turn_id: String) {
       fail_turn(&chat_id, &turn_id, code);
     }
   }
+}
+
+fn turn_status(chat_id: &str, turn_id: &str) -> Option<TaskStatus> {
+  let store = chats();
+  let turn = store.get(chat_id).ok()?.current()?;
+  (turn.id == turn_id).then_some(turn.task.status)
 }
 
 /// The link and engine task of a chat's running turn.

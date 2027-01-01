@@ -1,6 +1,6 @@
 //! The person's side of connected MCP agents: who is connected, what they did,
 //! questions and help requests, notes, profile take-overs and a global pause.
-//! Memory only; nothing here is persisted.
+//! Open requests, profile holds and the global pause survive a restart.
 
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
@@ -315,6 +315,12 @@ fn now_ms() -> u64 {
     .unwrap_or(0)
 }
 
+/// Subscribe before reading control state so a concurrent hand-back cannot
+/// leave a window or a DevTools connection waiting for a second change.
+pub(crate) fn changes() -> tokio::sync::watch::Receiver<u64> {
+  CHANGES.subscribe()
+}
+
 fn notify_waiters() {
   CHANGES.send_modify(|version| *version = version.wrapping_add(1));
   save();
@@ -610,6 +616,28 @@ pub fn targeted_profiles(arguments: &serde_json::Value) -> Vec<String> {
   ids
 }
 
+#[cfg(target_os = "linux")]
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum WindowControl {
+  Available,
+  Held,
+  Help,
+  AllPaused,
+}
+
+#[cfg(target_os = "linux")]
+pub(crate) fn window_control(profile_id: &str) -> WindowControl {
+  let state = console();
+  if state.paused.is_some() {
+    return WindowControl::AllPaused;
+  }
+  match state.holds.get(profile_id) {
+    None => WindowControl::Available,
+    Some(hold) if hold.request_id.is_some() => WindowControl::Help,
+    Some(_) => WindowControl::Held,
+  }
+}
+
 /// Whether the person has paused every agent or taken over this profile, so
 /// what happens in it now is theirs.
 pub fn person_in_control(profile_id: &str) -> bool {
@@ -873,7 +901,7 @@ pub async fn open_request(request: NewRequest) -> u64 {
     }
     state.push_thread(item)
   };
-  save();
+  notify_waiters();
   emit(EVENT_THREAD, &item);
   if request.kind == ThreadKind::Help {
     emit_state(true).await;
@@ -1408,6 +1436,7 @@ pub async fn take_over_profile(
       });
     hold.clone()
   };
+  notify_waiters();
   emit_state(true).await;
   Ok(hold)
 }
@@ -1491,12 +1520,18 @@ pub async fn clear_agent_activity() -> Result<(), String> {
 pub async fn show_profile_window(
   profile_id: String,
   hide_label: Option<String>,
+  controls: Option<crate::wayfern_manager::display::ControlLabels>,
   hide: Option<bool>,
 ) -> Result<(), String> {
   profile_exists(&profile_id)?;
   let hide = hide.unwrap_or(false);
   if let Some(result) = crate::wayfern_manager::WayfernManager::instance()
-    .show_private_window(&profile_id, hide_label.as_deref().unwrap_or("Hide"), hide)
+    .show_private_window(
+      &profile_id,
+      hide_label.as_deref().unwrap_or("Hide"),
+      &controls.unwrap_or_default(),
+      hide,
+    )
     .await
   {
     return result;

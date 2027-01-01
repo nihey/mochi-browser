@@ -187,6 +187,14 @@ export function showProfileWindow(profileId: string): Promise<void> {
   return invoke<void>("show_profile_window", {
     profileId,
     hideLabel: i18next.t("agentIntro.hide", { defaultValue: "Hide" }),
+    controls: {
+      take: i18next.t("agent.actions.takeOver"),
+      resume: i18next.t("agent.pause.resume"),
+      held: i18next.t("agent.profiles.state.held"),
+      paused: i18next.t("agent.alerts.paused"),
+      handBack: i18next.t("agent.actions.handBack"),
+      error: i18next.t("common.errors.unknown"),
+    },
   });
 }
 

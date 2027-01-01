@@ -2297,6 +2297,13 @@ pub struct DebugEndpoint {
 /// already open, and its browser-level socket. `None` when not running here.
 async fn debug_endpoint(profile: &BrowserProfile) -> Option<DebugEndpoint> {
   let port = crate::browser_tabs::local_port(profile).await?;
+  let port = crate::wayfern_manager::WayfernManager::instance()
+    .automation_port(port)
+    .await
+    .ok()?;
+  if crate::agent_console::person_in_control(&profile.id.to_string()) {
+    return Some(DebugEndpoint { port, ws_url: None });
+  }
   let ws_url = async {
     let version: serde_json::Value = reqwest::Client::builder()
       .no_proxy()

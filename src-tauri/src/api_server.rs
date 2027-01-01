@@ -491,6 +491,7 @@ pub struct ToastPayload {
 #[derive(Debug, Serialize, ToSchema)]
 struct RunProfileResponse {
   profile_id: String,
+  /// Use this port for DevTools. On private displays commands wait during a human takeover.
   remote_debugging_port: u16,
   /// Whether the launched or attached browser runs without a desktop window.
   headless: bool,
@@ -764,7 +765,7 @@ struct BatchRunResult {
   profile_id: String,
   /// Whether this profile launched successfully.
   ok: bool,
-  /// Remote debugging port if launched, otherwise null.
+  /// DevTools port if launched. On private displays commands wait during a human takeover.
   remote_debugging_port: Option<u16>,
   /// Failure reason if not launched, otherwise null.
   error: Option<String>,
@@ -3815,7 +3816,7 @@ async fn remove_extension_from_group_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "A visible browser is protected by background automation (PROFILE_RUNNING). Profile is locked by another team member, open on another device of the account, running on the remote fleet, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "A visible browser is protected by background automation (PROFILE_RUNNING). Profile is locked by another team member, open on another device of the account, running on the remote fleet, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The profile lock service could not be reached, or the profile's files could not be downloaded from sync before its first launch here"),
     (status = 500, description = "Internal server error")
@@ -3837,6 +3838,7 @@ async fn run_profile(
     return Err((StatusCode::PAYMENT_REQUIRED, String::new()));
   }
 
+  check_human_control(&id)?;
   free_of_agent_tasks(&id)?;
   let url = request.url;
   // Same allowlist the MCP surface enforces, from the same predicate so the two
@@ -3889,7 +3891,10 @@ async fn run_profile(
     );
     return Ok(Json(RunProfileResponse {
       profile_id: profile.id.to_string(),
-      remote_debugging_port: port,
+      remote_debugging_port: crate::wayfern_manager::WayfernManager::instance()
+        .automation_port(port)
+        .await
+        .map_err(manager_error_response)?,
       headless: crate::wayfern_manager::WayfernManager::instance()
         .background_pids()
         .await
@@ -3918,7 +3923,7 @@ async fn run_profile(
   };
 
   // Use the same launch path as the main app, but force a fresh instance with
-  // remote debugging enabled so the returned port is the one the browser binds.
+  // remote debugging enabled. A private display gives clients a pausable port.
   let options = crate::browser_runner::LaunchOptions::automation(
     Some(remote_debugging_port),
     request.headless.unwrap_or(false),
@@ -3935,7 +3940,10 @@ async fn run_profile(
 
   Ok(Json(RunProfileResponse {
     profile_id: updated_profile.id.to_string(),
-    remote_debugging_port,
+    remote_debugging_port: crate::wayfern_manager::WayfernManager::instance()
+      .automation_port(remote_debugging_port)
+      .await
+      .map_err(manager_error_response)?,
     headless,
     attached: false,
   }))
@@ -5070,7 +5078,7 @@ async fn get_cookie_bot_usage(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "A visible browser is protected by background automation (PROFILE_RUNNING). Profile is locked by another team member, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "A visible browser is protected by background automation (PROFILE_RUNNING). Profile is locked by another team member, or waiting for a finished remote session to be pulled back, or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The profile lock service could not be reached, or the profile's files could not be downloaded from sync before its first launch here"),
     (status = 500, description = "Internal server error")
@@ -5100,6 +5108,7 @@ async fn open_url_in_profile(
     ));
   }
 
+  check_human_control(&id)?;
   free_of_agent_tasks(&id)?;
   let browser_runner = crate::browser_runner::BrowserRunner::instance();
 
@@ -5135,7 +5144,7 @@ async fn open_url_in_profile(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "Donut's own agent works in the profile (`code` PROFILE_BUSY_WITH_AGENT_TASK); stop its task first"),
+    (status = 409, description = "Donut's own agent works in the profile (`code` PROFILE_BUSY_WITH_AGENT_TASK); stop its task first. Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 503, description = "The fleet could not be reached; the remote browser is still running"),
     (status = 500, description = "Internal server error")
@@ -5168,6 +5177,7 @@ async fn kill_profile(
     .find(|p| p.id.to_string() == id)
     .ok_or((StatusCode::NOT_FOUND, "profile not found".to_string()))?;
 
+  check_human_control(&id)?;
   free_of_agent_tasks(&id)?;
   let browser_runner = crate::browser_runner::BrowserRunner::instance();
   browser_runner
@@ -5267,7 +5277,9 @@ async fn batch_run_profiles(
       continue;
     }
 
-    if let Err((_, error)) = free_of_agent_tasks(profile_id) {
+    if let Err((_, error)) =
+      check_human_control(profile_id).and_then(|_| free_of_agent_tasks(profile_id))
+    {
       results[index] = Some(fail(profile_id, &error));
       continue;
     }
@@ -5348,11 +5360,17 @@ async fn launch_batch_profile(
   )
   .await
   {
-    Ok(_) => BatchRunResult {
-      profile_id: profile_id.clone(),
-      ok: true,
-      remote_debugging_port: Some(port),
-      error: None,
+    Ok(_) => match crate::wayfern_manager::WayfernManager::instance()
+      .automation_port(port)
+      .await
+    {
+      Ok(port) => BatchRunResult {
+        profile_id: profile_id.clone(),
+        ok: true,
+        remote_debugging_port: Some(port),
+        error: None,
+      },
+      Err(_) => fail("failed to open the automation port"),
     },
     Err(e) => fail(&format!("launch failed: {e}")),
   }
@@ -5435,7 +5453,9 @@ async fn batch_stop_profiles(
       continue;
     };
 
-    if let Err((_, error)) = free_of_agent_tasks(profile_id) {
+    if let Err((_, error)) =
+      check_human_control(profile_id).and_then(|_| free_of_agent_tasks(profile_id))
+    {
       results.push(BatchStopResult {
         profile_id: profile_id.clone(),
         ok: false,
@@ -5802,10 +5822,23 @@ async fn check_browser_downloaded(
 // resolved the way every automation endpoint is: 402 without the plan, 404 for
 // an unknown profile, 409 when it is not running, 429 from the shared limiter.
 
+fn check_human_control(id: &str) -> Result<(), (StatusCode, String)> {
+  if let Err(refusal) =
+    crate::agent_console::check_call(false, &serde_json::json!({ "profile_id": id }))
+  {
+    return Err((
+      StatusCode::CONFLICT,
+      crate::mcp_server::McpServer::console_refusal(refusal).rest_body(),
+    ));
+  }
+  Ok(())
+}
+
 /// The running browser behind `id`, refused while a dialog holds its page.
 async fn agent_context_for(
   id: &str,
 ) -> Result<crate::mcp_server::AgentContext, (StatusCode, String)> {
+  check_human_control(id)?;
   let ctx = agent_target_for(id).await?;
   crate::mcp_server::page_ready(&ctx.target, false)
     .await
@@ -6268,7 +6301,7 @@ fn agent_error_response(error: crate::mcp_server::AgentError) -> (StatusCode, St
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6299,7 +6332,7 @@ async fn agent_perceive_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6334,7 +6367,7 @@ async fn agent_resolve_locator_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6369,7 +6402,7 @@ async fn agent_click_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6400,7 +6433,7 @@ async fn agent_hold_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, the field did not take the focus or the text (`code` TYPE_NOT_APPLIED, `reason` not_focused, focus_moved or value), a native dialog holds the page (`code` DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, the field did not take the focus or the text (`code` TYPE_NOT_APPLIED, `reason` not_focused, focus_moved or value), a native dialog holds the page (`code` DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6436,7 +6469,7 @@ async fn agent_type_api(
     (status = 401, description = "Unauthorized"),
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
-    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, or a native dialog holds the page (`code` DIALOG_OPEN; read it with GET agent/dialog, answer it with agent/handle-dialog) the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6468,7 +6501,7 @@ async fn agent_extract_api(
     (status = 402, description = "Active paid plan with browser automation required"),
     (status = 404, description = "Profile not found"),
     (status = 408, description = "Nothing was picked within timeout_ms; the picker has been disarmed"),
-    (status = 409, description = "The profile is not running, the picker was cancelled (Escape, or a navigation), a native dialog holds the page (`code` DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK)"),
+    (status = 409, description = "The profile is not running, the picker was cancelled (Escape, or a navigation), a native dialog holds the page (`code` DIALOG_OPEN), the page answers nothing (`code` PAGE_NOT_RESPONDING), or Donut's own agent works in it (`code` PROFILE_BUSY_WITH_AGENT_TASK). Requests are refused while a person holds this profile (PROFILE_HELD_BY_HUMAN) or has paused agents (AGENT_PAUSED)"),
     (status = 429, description = "Automation request rate limit exceeded"),
     (status = 502, description = "The browser did not answer as documented"),
     (status = 500, description = "Internal server error")
@@ -6548,14 +6581,7 @@ async fn agent_handle_dialog_api(
   Path(id): Path<String>,
   Json(request): Json<crate::mcp_server::AgentDialogRequest>,
 ) -> Result<Json<crate::mcp_server::AgentDialogAnswer>, (StatusCode, String)> {
-  if let Err(refusal) =
-    crate::agent_console::check_call(false, &serde_json::json!({ "profile_id": id }))
-  {
-    return Err((
-      StatusCode::CONFLICT,
-      crate::mcp_server::McpServer::console_refusal(refusal).rest_body(),
-    ));
-  }
+  check_human_control(&id)?;
   let ctx = agent_target_for(&id).await?;
   agent_reply(
     &id,
@@ -7497,6 +7523,27 @@ mod tests {
         note["description"].as_str().unwrap_or("").contains(icon),
         "the spec names the {icon} icon"
       );
+    }
+  }
+
+  #[test]
+  fn openapi_documents_control_of_automation() {
+    let spec = serde_json::to_value(ApiDoc::openapi()).expect("spec serializes");
+    for action in [
+      "run",
+      "open-url",
+      "kill",
+      "agent/click",
+      "agent/hold",
+      "agent/type",
+      "agent/handle-dialog",
+    ] {
+      let path = format!("/v1/profiles/{{id}}/{action}");
+      let description = spec["paths"][&path]["post"]["responses"]["409"]["description"]
+        .as_str()
+        .unwrap();
+      assert!(description.contains("PROFILE_HELD_BY_HUMAN"), "{path}");
+      assert!(description.contains("AGENT_PAUSED"), "{path}");
     }
   }
 

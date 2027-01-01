@@ -33,13 +33,21 @@ On Linux with an X11 desktop and `/usr/bin/Xephyr` (Debian package `xserver-xeph
 
 1. Right-click a stopped profile and choose **Run in background**, or let an automation tool launch it.
 2. Choose **Show window** to see the full browser. The colored label above the tabs uses the profile name, including any number you put there, and the profile's window color.
-3. Click **Hide** or close the outer Mochi window to return to work. The browser, its tabs and its automation remain running. Closing the last tab inside Chrome can end the session. Use **Stop** in Mochi to end it deliberately.
+3. Click **Take control** to pause automation in this profile. You can type, switch tabs or finish a sign-in. Other profiles keep working. An action already sent to the browser can finish.
+4. Click **Resume** when you're ready for automation to continue. A task you paused separately stays paused. If all agents are paused, resume them from the agent console first. For an agent's help request, **Hand back** tells it you're done.
+5. Click **Hide** or close the outer window to return to work. Your tabs stay open and a pause stays in effect. You can also hand the profile back from the agent console. Closing the last tab inside Chrome can end the session. Use **Stop** in Mochi to end it deliberately.
 
-Showing a browser does not pause its automation. The private display uses a fixed size so showing and hiding it keeps the page layout stable. It has its own clipboard. A browser started in a regular window cannot move to a private display mid-session.
+**Show window** alone lets you watch automation run. The private display uses a fixed size so showing and hiding it keeps the page layout stable. It has its own clipboard. A browser started in a regular window cannot move to a private display mid-session.
 
 On other platforms, or if the private display cannot start, background runs use Chromium's built-in headless mode. Explicit API and MCP `headless: true` launches always use that mode. Those sessions have no **Show window** action. Stop the profile and run it again to change modes. The API response's `headless` field indicates a background run, including one with a private display.
 
 A background browser starts with the saved profile data and skips automatic tab restoration and start pages. Mochi skips these sessions when reopening profiles at startup. With background automation enabled, `run` and `open-url` return `409 PROFILE_RUNNING` on ordinary visible profiles. MCP launch requests and new agent tasks also leave those windows alone. Tools that attach directly to regular Chrome or launch it independently still control their own windows.
+
+### Connecting automation
+
+For a private display, connect to the DevTools port Mochi returns from the local API or the profile's debug endpoint. The connection waits during a takeover and pending commands can run as soon as you click **Resume**. External tools may have their own timeouts. If you changed the page, check that the next step is still appropriate before resuming. Use **Stop** in Mochi to end the browser instead.
+
+Mochi pauses its own tasks and chat turns. New API and MCP actions on a held profile return `PROFILE_HELD_BY_HUMAN` or `AGENT_PAUSED`. Clients should check for release before retrying. Scripts already running inside a page, tools using the browser's internal port directly and separate automation programs stay outside this control.
 
 ## Install
 
@@ -62,7 +70,7 @@ Quit Donut and back up the profile directory before starting Mochi. Release buil
 
 ### Test local profiles
 
-With Chromium and Brave installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six Chromium profiles, checks independent shutdown, verifies the Brave browser and compares protected readings between profiles and after a restart. It also tests background launches through the profile menu and local API, a visible manual launch and the refusal to take over a visible window. Linux requires Xvfb. No Wayfern test account is needed.
+With Chromium and Brave installed, run `node e2e/run.mjs --suite=chromium`. This uses a temporary home, launches six Chromium profiles, checks independent shutdown, verifies the Brave browser and compares protected readings between profiles and after a restart. It also tests background launches through the profile menu and local API, a visible manual launch and the refusal to take over a visible window. Linux requires Xvfb. Install Xephyr and xwininfo to test private displays, and xdotool to click the native control buttons during the test. No Wayfern test account is needed.
 
 ## Updating from Donut
 

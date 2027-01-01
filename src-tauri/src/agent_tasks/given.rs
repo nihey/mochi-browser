@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{LazyLock, Mutex, MutexGuard};
+use std::sync::LazyLock;
 use std::time::Duration;
 
 /// The page where the person buys credits.
@@ -1001,17 +1001,6 @@ pub fn driving_refusal(profile_ids: &[String]) -> Option<Refusal> {
 
 // ---- The person's pause and take-over ----
 
-/// Tasks paused because the person paused all agents or took the profile:
-/// batch and profile. Only these go on by themselves.
-static PAUSED_HERE: LazyLock<Mutex<HashSet<(String, String)>>> =
-  LazyLock::new(|| Mutex::new(HashSet::new()));
-
-fn paused_here() -> MutexGuard<'static, HashSet<(String, String)>> {
-  PAUSED_HERE
-    .lock()
-    .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
 /// The person paused the agents, took a profile or gave one back: the runs
 /// look at once.
 pub fn person_acted() {
@@ -1033,43 +1022,38 @@ fn follow_action(
   }
 }
 
-/// Pause or continue the tasks of a batch as the person's pause and take-overs
-/// say. A task the person paused by hand is left alone.
-pub(super) fn follow_person(batch_id: &str) {
-  let tasks: Vec<(String, TaskStatus)> = {
-    let store = store();
-    let Some(batch) = given(&store.batches, batch_id) else {
-      return;
-    };
-    batch
-      .tasks
-      .iter()
-      .map(|task| (task.profile_id.clone(), task.status))
-      .collect()
-  };
-  for (profile_id, status) in tasks {
-    let key = (batch_id.to_string(), profile_id.clone());
-    let person_has_it = crate::agent_console::person_in_control(&profile_id);
-    let action = {
-      let mut paused = paused_here();
-      let action = follow_action(status, person_has_it, paused.contains(&key));
-      if action == Some("pause") {
-        paused.insert(key.clone());
-      } else if !person_has_it {
-        paused.remove(&key);
+/// One observer per live task or chat turn. Keep ownership of the pause
+/// local to this attempt, even across a quick hand-back while the engine is
+/// still acknowledging a pause. Never resume a task paused separately.
+pub(super) async fn follow_person<F>(
+  profile_id: &str,
+  status: impl Fn() -> Option<TaskStatus>,
+  send: impl Fn(&'static str) -> F,
+) where
+  F: std::future::Future<Output = Result<(), String>> + Send,
+{
+  let mut changes = crate::agent_console::changes();
+  let mut paused_here = false;
+  while let Some(current) = status().filter(|s| s.is_active()) {
+    let held = crate::agent_console::person_in_control(profile_id);
+    if current != TaskStatus::Paused {
+      paused_here = false;
+    }
+    if let Some(action) = follow_action(current, held, paused_here) {
+      match send(action).await {
+        Ok(()) => paused_here = action == "pause",
+        Err(error) => log::warn!(
+          "Agent {action} failed profile={profile_id} err={}",
+          super::error_code(&error)
+        ),
       }
-      action
-    };
-    let Some(action) = action else {
-      continue;
-    };
-    let batch_id = batch_id.to_string();
-    tokio::spawn(async move {
-      let told = super::control_agent_task(batch_id, profile_id, action.to_string(), None).await;
-      if told.is_err() && action == "pause" {
-        paused_here().remove(&key);
-      }
-    });
+    }
+    // A hold or hand-back wakes us immediately. Check periodically for
+    // a finished task, a resolved approval or an engine that needs a retry.
+    tokio::select! {
+      _ = changes.changed() => {}
+      _ = tokio::time::sleep(Duration::from_secs(2)) => {}
+    }
   }
 }
 

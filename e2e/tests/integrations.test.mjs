@@ -2308,11 +2308,19 @@ test("agent tasks and routines follow the engine contract", async () => {
         action: "pause",
       });
       await taskIn(slow.id, ids[1], "paused");
+      // Giving a profile back must preserve a separate manual pause.
+      await app.invoke("take_over_profile", { profileId: ids[1] });
+      await app.invoke("hand_back_profile", { profileId: ids[1] });
+      await taskIn(slow.id, ids[1], "paused");
       await app.invoke("control_agent_task", {
         batchId: slow.id,
         profileId: ids[1],
         action: "resume",
       });
+      await taskIn(slow.id, ids[1], "running");
+      await app.invoke("take_over_profile", { profileId: ids[1] });
+      await taskIn(slow.id, ids[1], "paused");
+      await app.invoke("hand_back_profile", { profileId: ids[1] });
       await taskIn(slow.id, ids[1], "running");
       await assertCommandErrorCode(app, "dismiss_agent_batch", "AGENT_BUSY", {
         batchId: slow.id,
@@ -2512,14 +2520,20 @@ test("an outside agent gives a task over MCP and the person keeps the last word"
       // The person has the browser of one shop open already.
       const chat = await app.invoke("create_agent_chat", {
         profileId: ids[1],
-        text: "Look at the page",
+        text: "Look at the page [slow]",
       });
-      await app.waitFor(
-        async () =>
-          (await app.invoke("get_agent_chat", { chatId: chat.id })).turns[0]
-            .status === "done",
-        { timeoutMs: 20_000, description: "the chat's turn ends" },
-      );
+      const chatStatus = async () =>
+        (await app.invoke("get_agent_chat", { chatId: chat.id })).turns[0]
+          .status;
+      await app.waitFor(async () => (await chatStatus()) === "running");
+      await app.invoke("take_over_profile", { profileId: ids[1] });
+      await app.waitFor(async () => (await chatStatus()) === "paused");
+      await app.invoke("hand_back_profile", { profileId: ids[1] });
+      await app.waitFor(async () => (await chatStatus()) === "running");
+      await app.waitFor(async () => (await chatStatus()) === "done", {
+        timeoutMs: 20_000,
+        description: "the chat's turn ends",
+      });
       const engine = async () =>
         JSON.parse(
           await readFile(

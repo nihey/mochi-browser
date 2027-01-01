@@ -1331,6 +1331,27 @@ async fn start_task(batch_id: String, index: usize, profile_id: String, order: O
       next
     }
   };
+  if let Ok(Some(task_id)) = outcome {
+    let batch = batch_id.clone();
+    let profile = profile_id.clone();
+    tokio::spawn(async move {
+      given::follow_person(
+        &profile,
+        || {
+          let store = store();
+          let task = store
+            .batches
+            .iter()
+            .find(|b| b.id == batch)?
+            .tasks
+            .get(index)?;
+          (task.task_id.as_ref() == Some(&task_id)).then_some(task.status)
+        },
+        |action| control_agent_task(batch.clone(), profile.clone(), action.to_string(), None),
+      )
+      .await;
+    });
+  }
   match next {
     Next::Nothing => {}
     Next::Finalize => finalize(&batch_id, index),
@@ -1377,7 +1398,6 @@ async fn drive(batch_id: String) {
   loop {
     end_silent(&batch_id);
     end_unanswered(&batch_id);
-    given::follow_person(&batch_id);
     let next = {
       let mut store = store();
       let Some(batch) = store.batch_mut(&batch_id) else {
@@ -1394,8 +1414,7 @@ async fn drive(batch_id: String) {
         );
         break;
       }
-      let given = batch.given_by.is_some();
-      let next = batch.take_next(|id| given && crate::agent_console::person_in_control(id));
+      let next = batch.take_next(crate::agent_console::person_in_control);
       if next.is_some() {
         publish(batch);
       }
